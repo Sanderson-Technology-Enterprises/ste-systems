@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import test from "node:test";
 
-import { collectExportIssues } from "../scripts/verify-export.mjs";
+import {
+  collectExportIssues,
+  readOverviewHeading,
+} from "../scripts/verify-export.mjs";
 
 test("the GitHub Pages export satisfies the production SEO contract", async () => {
   const issues = await collectExportIssues();
@@ -203,11 +206,7 @@ test("the exported search and sharing snippets identify the overview and library
       overviewDescription: index.match(
         /<meta name="description" content="([^"]+)"/,
       )?.[1],
-      overviewHeading: index
-        .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
-        .replace(/<[^>]+>/g, "")
-        .replace(/\s+/g, " ")
-        .trim(),
+      overviewHeading: readOverviewHeading(index),
       overviewCount: index.match(/77,968,800/)?.[0],
       referenceCanonical: reference.match(
         /<link rel="canonical" href="([^"]+)"/,

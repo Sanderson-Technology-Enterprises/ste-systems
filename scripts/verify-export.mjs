@@ -94,6 +94,21 @@ function requireExact(actual, expected, label, issues) {
   }
 }
 
+/**
+ * Reads the two text fragments in the exported overview heading.
+ * @param {string} html The generated homepage document.
+ * @returns {string | undefined} The visible heading text when its fragments are present.
+ */
+export function readOverviewHeading(html) {
+  const heading =
+    /<h1\b[^<>]*>(?<firstLine>[^<>]*)<br\s*\/?><em>(?<secondLine>[^<>]*)<\/em><\/h1>/.exec(
+      html,
+    )?.groups;
+  return heading
+    ? `${heading.firstLine}${heading.secondLine}`.replace(/\s+/g, " ").trim()
+    : undefined;
+}
+
 function readStructuredDataNodes(html, documentName, issues) {
   const nodes = [];
   const scripts = html.matchAll(
@@ -707,14 +722,8 @@ export async function collectExportIssues() {
     "Pages-prefixed application assets",
     issues,
   );
-  /** Read the heading text as one phrase across the rendered line break. */
-  const overviewHeading = index
-    .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
-    .replace(/<[^>]+>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
   requireExact(
-    overviewHeading,
+    readOverviewHeading(index),
     "Plan the look and feel of your STE website.",
     "overview heading text",
     issues,
