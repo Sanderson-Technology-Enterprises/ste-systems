@@ -29,9 +29,9 @@ test("component guides expose five tabs and two full Lab links", async ({
     await expect(link).toHaveAttribute("href", expected);
   await links.first().click();
   await expect(page).toHaveURL(new RegExp(`${expected}$`));
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "Find your interface.",
-  );
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Website design studio" }),
+  ).toBeVisible();
 });
 
 /** Keeps fragment links and keyboard selection aligned with accessible panels. */

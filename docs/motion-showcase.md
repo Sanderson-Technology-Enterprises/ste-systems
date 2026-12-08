@@ -9,8 +9,8 @@ branding, and sample copy were not added to the site.
 
 | Need                 | Verified owner and public hook                                                                                                         | Implementation                                                                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Responsive specimens | Layout Style CSS 3.2.3 through STE USK React 2.4.0 layout adapters                                                                     | All 20 personalities, seven recipes, three densities, seven wrapper sizes, and 22 primitives; intrinsic specimen grid reflows in narrow guide contexts |
-| Appearance           | UI Style Kit CSS 2.7.2 through `InterfaceRoot`                                                                                         | All 20 presets, 25 named palettes plus native schemes, and light/dark/high-contrast modes; explicit scope prevents outer palette inheritance           |
+| Responsive specimens | Layout Style CSS 3.2.3 through STE USK React 2.5.0 layout adapters                                                                     | All 20 personalities, seven recipes, three densities, seven wrapper sizes, and 22 primitives; intrinsic specimen grid reflows in narrow guide contexts |
+| Appearance           | UI Style Kit CSS 2.9.0 through `InterfaceRoot`                                                                                         | All 20 presets, 25 named palettes plus native schemes, and light/dark/high-contrast modes; explicit scope prevents outer palette inheritance           |
 | Working specimens    | STE USK React `Button`, `Card`, `Form`, `Badge`, `Alert`, `Table`, `Slider`, `ProgressBar`, `Stepper`, `SegmentedControl`, and `Modal` | Local form updates, filter/empty state, progress changes, pressed/loading/disabled examples, and keyboard-accessible confirmation                      |
 | Interaction depth    | Interactive Surface CSS 1.7.3 through `surfaceLevel`, public motion tokens and `data-surface-feedback`                                 | Three elevation levels; none/subtle/balanced/strong hover intensity; success, error, and attention reflexes                                            |
 | Lifecycle effects    | Motion Style CSS 1.1.0 `enter`, `exit`, `stagger`, and `cancel`                                                                        | Dedicated workspace/panel shells; global configuration paints swap between exit and entrance                                                           |
@@ -24,10 +24,10 @@ remain library-owned. The composition record reports the final local CSS byte co
 
 Every counted factor comes from the installed catalogs: 20 personalities × seven
 recipes × three densities × 20 presets × (25 named themes + one native scheme) =
-218,400. The preview exposes every factor independently. The count describes the
-selectable inventory; it does not claim exhaustive browser or accessibility testing
-of every product of those choices. Modes, wrappers, primitives, custom colors,
-hover intensity, and motion settings are additional controls outside the count.
+218,400 layout and appearance combinations. Multiply by seven wrapper widths,
+three display modes, and 17 named motion presets to get 77,968,800 selectable
+preset configurations. Browser checks exercise representative settings. Primitives,
+custom colors, hover intensity, and motion timing give further choices.
 
 Recipes use canonical named areas and actual library geometry. Main Lab recipe
 and density choices also apply to the workbench and round-trip through query
@@ -96,10 +96,12 @@ and the affected cases in `tests/browser/motion.spec.ts`. Run individual cases
 with `--test-name-pattern` or `--grep`; a full suite is unnecessary for this change.
 
 The composition record is `motion-showcase-composition.json`; the reproducible
-ownership audit configuration is `motion-showcase-audit.json`. Production screenshots
-are local ignored output under `output/client-playground-*.png`. Element screenshots
-exclude fixed site navigation and Next.js development chrome to show the complete
-specimen without screenshot-stitching overlays.
+ownership audit configuration is `motion-showcase-audit.json`. Both showcase
+and workbench audit review offsets use the LF line endings stored in Git.
+Production screenshots are local ignored output under
+`output/client-playground-*.png`. Element screenshots exclude fixed site
+navigation and Next.js development chrome to show the complete specimen without
+screenshot-stitching overlays.
 
 The local Gnomie browser profile was busy and the in-app browser unavailable;
 the repository's Playwright runner supplied rendered and interaction evidence.

@@ -13,11 +13,11 @@
     },
     {
       "name": "ui-style-kit-css",
-      "version": "2.7.2",
+      "version": "2.9.0",
       "state": "Available",
       "evidence": [
         "node_modules/ui-style-kit-css/package.json",
-        "sha256:fb3e5ec12f572dd58c24a2ed7ae055cc056bddfda9d2ca276b7f1d762b3f354f"
+        "sha256:52d1152d5b5205ca9736444c7ec2ddc06293492d40f3c2daa195740771d85497"
       ]
     },
     {
@@ -40,11 +40,11 @@
     },
     {
       "name": "@sanderson-technology-enterprises/ste-usk-react",
-      "version": "2.4.0",
+      "version": "2.5.0",
       "state": "Available",
       "evidence": [
         "node_modules/@sanderson-technology-enterprises/ste-usk-react/package.json",
-        "sha256:4e1553bf98ff6caada88b34ebaea4927a69915737eb1984d0a1c640c61cf5f49"
+        "sha256:ef4fc80cef6998f5ab77466577dcaa95e3724dc31c8a8ef67e6d8d68626be65b"
       ]
     },
     {
@@ -287,6 +287,10 @@
     "sharedThemes": 25,
     "nativeSchemesPerPreset": 1,
     "total": 218400,
+    "wrappers": 7,
+    "modes": 3,
+    "namedMotionPresets": 17,
+    "presetConfigurations": 77968800,
     "exhaustivelyRendered": false
   },
   "ownershipAudit": {

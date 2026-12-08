@@ -13,8 +13,11 @@ type SiteHeaderProps = {
   tools?: ReactNode;
 };
 
+const brandOwnerLabel = "Sanderson Technology";
+
 /**
  * Renders the shared brand, primary navigation, and optional route tools.
+ * The home link's accessible name includes both lines of the visible brand lockup.
  *
  * @param props Component properties.
  * @param props.actionItems Navigation actions displayed after the primary links.
@@ -45,7 +48,7 @@ export function SiteHeader({
         <a
           className="interactive-surface brand ly-cluster ly-gap-2"
           href={resolvedBrandHref}
-          aria-label="STE Systems home"
+          aria-label={`${SITE.name} ${brandOwnerLabel} home`}
         >
           {/* The explicit helper keeps this rendered asset correct in local and Pages builds. */}
           <span className="brand-logo-backing">
@@ -69,8 +72,8 @@ export function SiteHeader({
             />
           </span>
           <span className="brand-copy ly-stack ly-gap-2">
-            <span className="brand-title">{SITE.name}</span>
-            <span className="brand-owner">Sanderson Technology</span>
+            <span className="brand-title">{SITE.name}</span>{" "}
+            <span className="brand-owner">{brandOwnerLabel}</span>
           </span>
         </a>
 

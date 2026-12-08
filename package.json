@@ -50,14 +50,14 @@
   },
   "dependencies": {
     "@sanderson-technology-enterprises/motion-style-css": "1.1.0",
-    "@sanderson-technology-enterprises/ste-usk-react": "2.4.0",
+    "@sanderson-technology-enterprises/ste-usk-react": "2.5.0",
     "interactive-surface-css": "1.7.3",
     "layout-style-css": "3.2.3",
     "modern-screenshot": "4.7.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "ui-style-kit-css": "2.7.2",
+    "ui-style-kit-css": "2.9.0",
     "ui-style-kit-icons": "2.0.0"
   },
   "overrides": {

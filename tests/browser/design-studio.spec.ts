@@ -132,9 +132,8 @@ test("business inquiry and booking request show validation and honest sample con
   await expect(frame.getByRole("status")).toContainText(
     "No message has been sent",
   );
-  await frame
-    .getByRole("button", { name: "Close dialog", exact: true })
-    .click();
+
+  /** The Marketing starter confirms the inquiry inline. Continue with the separate booking sample. */
   await group(page, "Preview");
   await page
     .getByText("More examples and advanced previews", { exact: true })

@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Link,
 } from "@sanderson-technology-enterprises/ste-usk-react";
+import steUskReactPackage from "@sanderson-technology-enterprises/ste-usk-react/package.json";
 import { SITE } from "../lib/site";
 import { ExternalLinkIcon } from "./Icons";
 
@@ -16,8 +17,7 @@ const clientSystems = [
     name: "STE USK React",
     role: "Interface composition",
     access: "Private source · Public npm distribution",
-    description:
-      "Accessible React components that compose the foundational CSS libraries and optional Motion Style CSS. They power parts of this website and provide reusable interface building blocks for client applications. Version 2.4.0 is publicly distributed through npm; that does not make its source repository public.",
+    description: `Accessible React components that compose the foundational CSS libraries and optional Motion Style CSS. They power parts of this website and provide reusable interface building blocks for client applications. Version ${steUskReactPackage.version} is available on npm. The source repository is private.`,
   },
   {
     name: "STE-Core",
@@ -78,7 +78,6 @@ export function ClientSystems() {
             href={SITE.customizedPlatforms.url}
             external
             className="interactive-surface site-action"
-            data-surface-variant="accent"
             icon={<ExternalLinkIcon />}
           >
             Explore Customized Platforms

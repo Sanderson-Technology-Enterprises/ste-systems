@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { SUPPORTED_COMBINATIONS_LABEL } from "../data/atlas";
+import { PRESET_CONFIGURATION_LABEL } from "../data/atlas";
 import { ECOSYSTEM_PACKAGES } from "../data/ecosystem";
 import { ExternalLinkIcon } from "./Icons";
 
@@ -27,17 +27,18 @@ export function HomeObservatory() {
       </figcaption>
 
       <div className="home-observatory-stage">
-        {ECOSYSTEM_PACKAGES.map((pkg, index) => (
-          <span
-            aria-hidden="true"
-            className={`home-orbit-ring home-orbit-ring-${index + 1}`}
-            key={`${pkg.name}-ring`}
-          >
-            <span className="home-orbit-runner">
-              <i />
+        <div className="home-orbit-artwork" aria-hidden="true">
+          {ECOSYSTEM_PACKAGES.map((pkg, index) => (
+            <span
+              className={`home-orbit-ring home-orbit-ring-${index + 1}`}
+              key={`${pkg.name}-ring`}
+            >
+              <span className="home-orbit-runner">
+                <i />
+              </span>
             </span>
-          </span>
-        ))}
+          ))}
+        </div>
 
         {ECOSYSTEM_PACKAGES.map((pkg, index) => (
           <button
@@ -54,8 +55,8 @@ export function HomeObservatory() {
         ))}
 
         <span className="home-observatory-core">
-          <strong>{SUPPORTED_COMBINATIONS_LABEL}</strong>
-          <small>design combinations</small>
+          <strong>{PRESET_CONFIGURATION_LABEL}</strong>
+          <small>preset configurations</small>
         </span>
       </div>
 

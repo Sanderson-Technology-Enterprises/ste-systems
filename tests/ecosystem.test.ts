@@ -117,7 +117,7 @@ test("registry exposes every package and resource in ecosystem order", () => {
   );
   assert.deepEqual(
     ECOSYSTEM_PACKAGES.map(({ version }) => version),
-    ["3.2.3", "2.7.2", "1.7.3", "1.1.0"],
+    ["3.2.3", "2.9.0", "1.7.3", "1.1.0"],
   );
   assert.equal(ECOSYSTEM_PACKAGES[0]?.version, "3.2.3");
   assert.equal(ECOSYSTEM_PACKAGES[2]?.version, "1.7.3");
@@ -145,7 +145,7 @@ test("the pinned UI manifest publishes the stable semantic component contract", 
     UI_SEMANTIC_COMPONENT_API.selectorsByRole,
   ).flat();
 
-  assert.equal((uiManifest as { readonly version: string }).version, "2.7.2");
+  assert.equal((uiManifest as { readonly version: string }).version, "2.9.0");
   assert.equal(selectors.length, 75);
   assert.deepEqual(
     selectors.slice(0, 29).map(({ selector }) => selector),
@@ -206,7 +206,7 @@ test("the pinned UI manifest publishes the stable semantic component contract", 
 
 test("installation examples pin approved versions and cascade order", () => {
   const uiStyleKitCdnRoot =
-    "https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.7.2";
+    "https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.9.0";
 
   assert.equal(
     NPM_INSTALL,
@@ -281,7 +281,7 @@ test("adoption paths cover every standalone, pair, and complete-stack fixture", 
   );
 
   const uiStyleKitCdnRoot =
-    "https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.7.2";
+    "https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.9.0";
   const uiVisualCdn = `<link rel="stylesheet" href="${uiStyleKitCdnRoot}/dist/ui-style-kit.visual.min.css">`;
   const uiThemeCdn = `<link rel="stylesheet" href="${uiStyleKitCdnRoot}/styles/interactive-surface-theme.css">`;
   const interactionCoreCdn =
@@ -479,7 +479,7 @@ test("site consumes the CSS libraries as local dependencies", async () => {
   assert.equal(manifest.dependencies["interactive-surface-css"], "1.7.3");
   assert.equal(
     manifest.dependencies["@sanderson-technology-enterprises/ste-usk-react"],
-    "2.4.0",
+    "2.5.0",
   );
   assert.match(
     layoutSource,

@@ -7,7 +7,7 @@ test("homepage presents a concise developer portal", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "Design every layer. Keep one interface.",
+      name: "Plan the look and feel of your STE website.",
     }),
   ).toBeVisible();
   await expect(page.locator(".brand-banner")).toHaveCount(0);
@@ -32,7 +32,15 @@ test("lab route retains the complete configurable experience", async ({
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("./lab/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Find your interface." }),
+    page.getByRole("heading", { level: 1, name: "Website design studio" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Start with Marketing site", exact: true })
+    .click();
+  await expect(
+    page
+      .frameLocator('iframe[title="Website design preview"]')
+      .locator('[data-template="business"]'),
   ).toBeVisible();
   await expect(page.locator("[data-inspector-panel]")).toBeVisible();
   await expect(page.locator("#lab-configuration-panel")).toHaveCount(0);

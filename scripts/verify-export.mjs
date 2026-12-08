@@ -7,9 +7,9 @@ const repositoryRoot = path.resolve(
   "..",
 );
 const exportRoot = path.join(repositoryRoot, "out");
-/** Maximum CSS payload for UI Style Kit 2.7.2 and the client studio. */
+/** Maximum CSS payload for UI Style Kit 2.9.0 and the client studio. */
 const nextCssBudgetBytes = 2944 * 1024;
-/** Maximum bundled font payload for all ui-style-kit-css 2.7.2 identities. */
+/** Maximum bundled font payload for all ui-style-kit-css 2.9.0 identities. */
 const exportedFontBudgetBytes = 2560 * 1024;
 const googleVerificationFile = "google5abb0289b99a9f42.html";
 const googleVerificationText =
@@ -24,8 +24,9 @@ const corporateOrganizationId = `${corporateUrl}#organization`;
 const corporateGithub = "https://github.com/Sanderson-Technology-Enterprises";
 const repositoryUrl = `${corporateGithub}/ste-systems`;
 const siteTitle = "STE Systems | Accessible Four-Library Design System";
+/** Expected public description in search, social, and structured metadata. */
 const siteDescription =
-  "Explore the CSS libraries, STE USK React components, and private STE-Core and STE-SDK toolkit built by Sanderson Technology Enterprises LLC for custom client applications.";
+  "Design a STE website with over 75 million configurations. Explore four CSS libraries, STE USK React, and the private STE-Core and STE-SDK toolkit.";
 const socialImageUrl = `${siteUrl}ste-systems-social-preview.png`;
 const socialImageAlt =
   "STE Systems: four CSS layers for structure, appearance, interaction, and motion. Motion Style CSS is the newest addition.";
@@ -450,7 +451,7 @@ function validateStructuredData(index, lab, components, notFound, issues) {
           name: "ui-style-kit-css",
           programmingLanguage: "CSS",
           url: "https://www.npmjs.com/package/ui-style-kit-css",
-          version: "2.7.2",
+          version: "2.9.0",
         },
         {
           codeRepository: "https://github.com/Foscat/Interactive-Surface-CSS",
@@ -493,6 +494,12 @@ export async function collectExportIssues() {
   const components = (
     await readExportFile("components/index.html", issues)
   ).toString("utf8");
+  const reference = (
+    await readExportFile("components/reference/index.html", issues)
+  ).toString("utf8");
+  const preview = (
+    await readExportFile("studio-preview/index.html", issues)
+  ).toString("utf8");
   const notFound = (await readExportFile("404.html", issues)).toString("utf8");
   const robots = (await readExportFile("robots.txt", issues)).toString("utf8");
   const sitemap = (await readExportFile("sitemap.xml", issues)).toString(
@@ -515,6 +522,8 @@ export async function collectExportIssues() {
     index,
     lab,
     components,
+    reference,
+    preview,
     notFound,
     robots,
     sitemap,
@@ -608,6 +617,36 @@ export async function collectExportIssues() {
     issues,
   );
   requireText(
+    reference,
+    `<link rel="canonical" href="${componentsUrl}"`,
+    "library reference canonical URL",
+    issues,
+  );
+  requireText(
+    reference,
+    'property="og:title" content="Library reference | STE Systems"',
+    "library reference sharing title",
+    issues,
+  );
+  requireText(
+    reference,
+    `property="og:image" content="${socialImageUrl}"`,
+    "library reference sharing image",
+    issues,
+  );
+  requireText(
+    reference,
+    'name="twitter:card" content="summary_large_image"',
+    "library reference sharing card",
+    issues,
+  );
+  requireText(
+    preview,
+    '<meta name="robots" content="noindex, nofollow"',
+    "embedded studio preview exclusion from search results",
+    issues,
+  );
+  requireText(
     index,
     `property="og:url" content="${siteUrl}"`,
     "Open Graph URL",
@@ -668,7 +707,24 @@ export async function collectExportIssues() {
     "Pages-prefixed application assets",
     issues,
   );
-  requireText(index, "Plan the look and feel", "primary page content", issues);
+  /** Read the heading text as one phrase across the rendered line break. */
+  const overviewHeading = index
+    .match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)?.[1]
+    .replace(/<[^>]+>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  requireExact(
+    overviewHeading,
+    "Plan the look and feel of your STE website.",
+    "overview heading text",
+    issues,
+  );
+  requireText(
+    index,
+    "77,968,800",
+    "advertised preset configuration total",
+    issues,
+  );
   requireExact(
     googleVerification,
     googleVerificationText,

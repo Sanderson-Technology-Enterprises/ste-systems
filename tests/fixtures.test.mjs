@@ -91,7 +91,7 @@ test("fixture ownership contains the four pinned CSS libraries", () => {
   assert.deepEqual(EXPECTED_PACKAGE_VERSIONS, {
     "interactive-surface-css": "1.7.3",
     "layout-style-css": "3.2.3",
-    "ui-style-kit-css": "2.7.2",
+    "ui-style-kit-css": "2.9.0",
     "@sanderson-technology-enterprises/motion-style-css": "1.1.0",
   });
   assert.deepEqual(Object.keys(FIXTURE_ASSETS).sort(), [

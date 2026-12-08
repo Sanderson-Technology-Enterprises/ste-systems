@@ -13,11 +13,11 @@
     },
     {
       "name": "ui-style-kit-css",
-      "version": "2.7.2",
+      "version": "2.9.0",
       "state": "Available",
       "evidence": [
         "node_modules/ui-style-kit-css/package.json",
-        "sha256:fb3e5ec12f572dd58c24a2ed7ae055cc056bddfda9d2ca276b7f1d762b3f354f"
+        "sha256:52d1152d5b5205ca9736444c7ec2ddc06293492d40f3c2daa195740771d85497"
       ]
     },
     {
@@ -40,11 +40,11 @@
     },
     {
       "name": "@sanderson-technology-enterprises/ste-usk-react",
-      "version": "2.4.0",
+      "version": "2.5.0",
       "state": "Available",
       "evidence": [
         "node_modules/@sanderson-technology-enterprises/ste-usk-react/package.json",
-        "sha256:4e1553bf98ff6caada88b34ebaea4927a69915737eb1984d0a1c640c61cf5f49"
+        "sha256:ef4fc80cef6998f5ab77466577dcaa95e3724dc31c8a8ef67e6d8d68626be65b"
       ]
     },
     {
@@ -106,7 +106,7 @@
     },
     {
       "need": "Six distinct client website starters and an early template chooser",
-      "hook": "STE React 2.4.0 Card with interactive opt-in, Table, Metric, Meter, Form, Tabs, Modal, themed Icon and Layout; existing Drawer retained",
+      "hook": "STE React 2.5.0 Card with interactive opt-in, Table, Metric, Meter, Form, Tabs, Modal, themed Icon and Layout; existing Drawer retained",
       "evidence": [
         "app/components/studio/scenarios/",
         "tests/dev-browser/website-flows.spec.ts",
@@ -1315,7 +1315,7 @@
       "requirement": "Client design studio revamp: local acceptance on 2026-11-10",
       "status": "verified",
       "evidence": [
-        "Pinned Next.js 16.4.6, React 19.3.1, STE React 2.4.0, four CSS owners, and icons 2.0.0; exact installed package hashes appear above.",
+        "Pinned Next.js 16.4.6, React 19.3.1, STE React 2.4.0, four CSS owners, and icons 2.0.0 for this acceptance run.",
         "Focused DesignPlan, compressed visual-link, contrast, package-contract, and fixture checks passed. Portable reload/import, invalid-file recovery, A/B isolation, four sample flows, device sizing, mobile focus, full-screen Escape, and frozen brief capture passed in local Chrome.",
         "All 17 effects completed in the isolated frame; three rendered surface shadows were distinct; reduced-motion and cancellation checks passed. The component guide modal and homepage/editor package icons rendered in local Chrome.",
         "npm run format:check, lint, typecheck, docs:check, build, build:pages, verify:export, and the single dev hydration test passed. Both STE ownership audits passed with zero unresolved or stale reviews.",
@@ -1402,6 +1402,8 @@
     "wrappers": 7,
     "primitives": 22,
     "modes": 3,
+    "namedMotionPresets": 17,
+    "presetConfigurations": 77968800,
     "hoverIntensities": 4,
     "elevationLevels": 3,
     "inspectorPreferencesExported": false

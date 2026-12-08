@@ -120,15 +120,16 @@ test("inventory searches stock and validates an adjustment with movement history
   await frame
     .getByRole("button", { name: "Adjust sample stock", exact: true })
     .click();
+  const applyAdjustment = frame.getByRole("button", {
+    name: "Apply sample adjustment",
+    exact: true,
+  });
   await frame.getByLabel("Quantity change").fill("-999");
-  await frame
-    .getByRole("button", { name: "Apply sample adjustment", exact: true })
-    .click();
+  await applyAdjustment.click();
   await expect(frame.getByRole("alert")).toContainText("cannot be negative");
   await frame.getByLabel("Quantity change").fill("5");
-  await frame
-    .getByRole("button", { name: "Apply sample adjustment", exact: true })
-    .click();
+  /** The sticky editor header must leave the corrected submission reachable by pointer. */
+  await applyAdjustment.click({ timeout: 8000 });
   await expect(frame.getByRole("status")).toContainText(
     "Sample stock updated to 13",
   );

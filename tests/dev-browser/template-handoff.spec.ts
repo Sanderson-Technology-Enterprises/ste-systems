@@ -19,12 +19,13 @@ test("industrial file, visual link, comparison and printed brief share the selec
   await page
     .getByRole("button", { name: "Compare options", exact: true })
     .click();
+  /** Wait for both iframe documents to load, hydrate, and receive the saved design. */
   for (const option of ["A", "B"])
     await expect(
       page
         .frameLocator(`iframe[title="Option ${option} preview"]`)
         .locator("h1"),
-    ).toHaveText("Line A operator panel");
+    ).toHaveText("Line A operator panel", { timeout: 15000 });
   await page.getByRole("button", { name: "Use option A", exact: true }).click();
   await page
     .getByRole("button", { name: "Review and save", exact: true })

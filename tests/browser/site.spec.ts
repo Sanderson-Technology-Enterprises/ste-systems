@@ -702,7 +702,9 @@ test("compact header tab order follows the disclosed navigation", async ({
   );
 
   // Starting on the brand isolates header traversal from the independent skip-link contract.
-  await header.getByRole("link", { name: "STE Systems home" }).focus();
+  await header
+    .getByRole("link", { name: "STE Systems Sanderson Technology home" })
+    .focus();
   await page.keyboard.press("Tab");
   await expect(menu).toBeFocused();
   await page.keyboard.press("Enter");
@@ -943,7 +945,7 @@ test("renders the production metadata and complete resource directory", async ({
           name: "ui-style-kit-css",
           programmingLanguage: "CSS",
           url: "https://www.npmjs.com/package/ui-style-kit-css",
-          version: "2.7.2",
+          version: "2.9.0",
         },
       },
       {
@@ -1001,7 +1003,7 @@ test("renders the production metadata and complete resource directory", async ({
 
   for (const [name, version] of [
     ["layout-style-css", "3.2.3"],
-    ["ui-style-kit-css", "2.7.2"],
+    ["ui-style-kit-css", "2.9.0"],
     ["interactive-surface-css", "1.7.3"],
     ["@sanderson-technology-enterprises/motion-style-css", "1.1.0"],
   ]) {
@@ -1519,6 +1521,7 @@ test("configuration copy and share expose manual fallback text on clipboard fail
 });
 
 test("fits the viewport and honors reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("./");
 
@@ -1546,6 +1549,20 @@ test("fits the viewport and honors reduced motion", async ({ page }) => {
         name !== "none" && durationMs > 0 && animationCount > 0,
     ),
   ).toBe(true);
+
+  /** Inspect the runners at a diagonal, where their layout bounds are widest. */
+  await page.locator(".home-observatory-stage").evaluate((stage) => {
+    for (const animation of stage.getAnimations()) animation.finish();
+
+    for (const runner of stage.querySelectorAll(".home-orbit-runner")) {
+      for (const animation of runner.getAnimations()) {
+        animation.pause();
+        animation.currentTime =
+          Number(animation.effect?.getTiming().duration) / 8;
+      }
+    }
+  });
+  await expectNoHorizontalOverflow(page);
 
   await page.emulateMedia({ reducedMotion: "reduce" });
 

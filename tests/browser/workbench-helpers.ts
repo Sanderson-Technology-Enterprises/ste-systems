@@ -25,11 +25,18 @@ export async function openWorkbenchGroup(page: Page, group: string) {
   }
 }
 
-/** Open the retained developer examples without creating another configuration menu. */
+/** Open developer examples through the Studio's reference and example disclosures. */
 export async function showAdvancedExamples(
   page: Page,
   title = "Advanced library examples",
 ) {
+  const references = page.locator("details.studio-reference");
+  if (
+    (await references.count()) > 0 &&
+    (await references.getAttribute("open")) === null
+  )
+    await references.locator(":scope > summary").click();
+
   const summary = page
     .locator(".advanced-lab-examples > summary")
     .filter({ hasText: title });

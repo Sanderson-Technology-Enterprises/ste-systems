@@ -27,7 +27,7 @@ const defaultGeneratedRoot = path.join(
 export const EXPECTED_PACKAGE_VERSIONS = Object.freeze({
   "interactive-surface-css": "1.7.3",
   "layout-style-css": "3.2.3",
-  "ui-style-kit-css": "2.7.2",
+  "ui-style-kit-css": "2.9.0",
   "@sanderson-technology-enterprises/motion-style-css": "1.1.0",
 });
 
@@ -42,11 +42,11 @@ export const FIXTURE_ASSETS = Object.freeze({
   }),
   "ui-visual": Object.freeze({
     export: "ui-style-kit-css/visual.css",
-    target: "assets/ui-style-kit-css/2.7.2/ui-style-kit.visual.css",
+    target: "assets/ui-style-kit-css/2.9.0/ui-style-kit.visual.css",
   }),
   "ui-theme": Object.freeze({
     export: "ui-style-kit-css/interactive-surface-theme.css",
-    target: "assets/ui-style-kit-css/2.7.2/interactive-surface-theme.css",
+    target: "assets/ui-style-kit-css/2.9.0/interactive-surface-theme.css",
   }),
   "interaction-core": Object.freeze({
     export: "interactive-surface-css/state-core.css",

@@ -37,6 +37,7 @@ interface WorkbenchInspectorProps {
 
 /**
  * Compose labeled navigation above a resizable inspector and independent preview.
+ * Keep scrolled preview controls below the measured editor header.
  * Pointer gestures never write client configuration or invoke lifecycle animation.
  * @param props Grouped controls and the persistent live preview subtree.
  * @returns A keyboard-accessible split workbench with a mobile drawer fallback.
@@ -83,6 +84,7 @@ export function WorkbenchInspector({
     const header = experience?.querySelector<HTMLElement>(
       ":scope > [data-editor-chrome]:has(> .site-header)",
     );
+    const scrollRoot = experience?.ownerDocument.documentElement;
     // Account for the shell, pane, and safety insets before reserving preview width.
     const refresh = () => {
       setMobile(media.matches);
@@ -90,10 +92,10 @@ export function WorkbenchInspector({
       // Frame geometry belongs to the editor, never the exported client settings.
       const height = `${header?.getBoundingClientRect().height ?? 96}px`;
       if (
-        experience?.style.getPropertyValue("--workbench-header-height") !==
+        scrollRoot?.style.getPropertyValue("--workbench-header-height") !==
         height
       )
-        experience?.style.setProperty("--workbench-header-height", height);
+        scrollRoot?.style.setProperty("--workbench-header-height", height);
       if (!media.matches) setDrawerOpen(false);
     };
     const frame = requestAnimationFrame(() => {
@@ -116,7 +118,7 @@ export function WorkbenchInspector({
       observer.disconnect();
       media.removeEventListener("change", refresh);
       removeEventListener("resize", refresh);
-      experience?.style.removeProperty("--workbench-header-height");
+      scrollRoot?.style.removeProperty("--workbench-header-height");
     };
   }, [commit]);
 

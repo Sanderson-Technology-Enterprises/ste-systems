@@ -10,7 +10,7 @@ import {
   ECOSYSTEM_PACKAGES,
   NPM_INSTALL,
 } from "../app/data/ecosystem";
-import { SUPPORTED_COMBINATIONS_LABEL } from "../app/data/atlas";
+import { PRESET_CONFIGURATION_LABEL } from "../app/data/atlas";
 import { SITE } from "../app/lib/site";
 
 const repositoryRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -20,7 +20,7 @@ test("the public ecosystem contains the four CSS libraries", () => {
     ECOSYSTEM_PACKAGES.map(({ name, version }) => ({ name, version })),
     [
       { name: "layout-style-css", version: "3.2.3" },
-      { name: "ui-style-kit-css", version: "2.7.2" },
+      { name: "ui-style-kit-css", version: "2.9.0" },
       { name: "interactive-surface-css", version: "1.7.3" },
       {
         name: "@sanderson-technology-enterprises/motion-style-css",
@@ -35,17 +35,16 @@ test("the public ecosystem contains the four CSS libraries", () => {
     NPM_INSTALL.split(" ").filter((word) => word.includes("@")).length,
     3,
   );
-  assert.match(NPM_INSTALL, /ui-style-kit-css@2\.7\.2(?:\s|$)/);
+  assert.match(NPM_INSTALL, /ui-style-kit-css@2\.9\.0(?:\s|$)/);
   assert.doesNotMatch(NPM_INSTALL, /codeload\.github\.com|tar\.gz/);
   assert.equal(ADOPTION_PATHS.length, 9);
 });
 
-test("the headline count includes densities and native color schemes", () => {
+test("the homepage headline uses the full preset configuration count", () => {
   const homepage = readFileSync(`${repositoryRoot}/app/page.tsx`, "utf8");
 
-  assert.equal(SUPPORTED_COMBINATIONS_LABEL, "218,400");
-  assert.match(homepage, /SUPPORTED_COMBINATIONS_LABEL/);
-  assert.equal(20 * 7 * 3 * (20 * 20 + 20), 176_400);
+  assert.equal(PRESET_CONFIGURATION_LABEL, "77,968,800");
+  assert.match(homepage, /PRESET_CONFIGURATION_LABEL/);
 });
 
 test("STE Systems identity exposes the approved brand assets and destinations", () => {

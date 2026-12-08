@@ -9,11 +9,37 @@ import {
 import { SITE, withBasePath } from "../../lib/site";
 import { SiteFooter } from "../SiteFooter";
 
+const referenceTitle = "Library reference";
+const referenceDescription =
+  "Read all five library guides, API references, and examples without interactive previews.";
+const shareTitle = `${referenceTitle} | ${SITE.name}`;
+const shareImage = {
+  url: SITE.socialImage,
+  width: 1200,
+  height: 630,
+  alt: SITE.socialImageAlt,
+};
+
+/** Identifies the static guide in shared links and keeps the Atlas canonical. */
 export const metadata: Metadata = {
-  title: "Library reference",
-  description:
-    "Read all five library guides, API references, and examples without interactive previews.",
+  title: referenceTitle,
+  description: referenceDescription,
   alternates: { canonical: SITE.componentsUrl },
+  openGraph: {
+    type: "website",
+    url: SITE.componentsUrl,
+    title: shareTitle,
+    description: referenceDescription,
+    siteName: SITE.name,
+    locale: SITE.locale,
+    images: [shareImage],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: shareTitle,
+    description: referenceDescription,
+    images: [shareImage],
+  },
 };
 
 /** Presents selectable source using native HTML without a clipboard or hydration dependency. */

@@ -81,7 +81,7 @@
   "beforeBytes": 29438,
   "renderedReviews": [
     {
-      "id": "app/components/labs/MotionLab.tsx:14385:dynamic-style",
+      "id": "app/components/labs/MotionLab.tsx:13828:dynamic-style",
       "reason": "The resolved browserStyle contains public Interactive Surface intensity tokens and validated active-palette RGB roles only. Native schemes reset inherited shared RGB roles to initial. No local component paint or competing transforms are introduced.",
       "evidence": [
         "app/components/labs/MotionLab.tsx: browserStyle",
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "id": "app/components/WorkbenchInspector.tsx:7458:dynamic-class",
+      "id": "app/components/WorkbenchInspector.tsx:7592:dynamic-class",
       "reason": "The editor helper receives site-owned inspector-navigation, inspector-panel-root, and empty class names. Public InterfaceRoot owns paint. The application owns its horizontal navigation composition and resize geometry.",
       "evidence": [
         "app/components/WorkbenchInspector.tsx: editor call sites",
@@ -141,17 +141,17 @@
       ]
     },
     {
-      "id": "app/components/HomeObservatory.tsx:1351:local-primitive",
+      "id": "app/components/HomeObservatory.tsx:1376:local-primitive",
       "reason": "Existing native buttons are interactive labels embedded in site-owned orbit artwork, not UI-kit specimen controls. The public Button adapter supplies ordinary themed button paint, not the illustration positioning and opaque artwork palette. Retain the existing native diagram composition and its pressed/controls semantics; no new control implementation is introduced.",
       "evidence": [
-        "HomeObservatory.tsx unchanged from HEAD",
+        "app/components/HomeObservatory.tsx: native orbit buttons retain their interaction and selection semantics",
         "node_modules/@sanderson-technology-enterprises/ste-usk-react/dist/components/Button/Button.d.ts",
         "tests/browser/home-presentation.spec.ts: live orbit selection, contrast and geometry",
         "docs/home-presentation-review.md"
       ]
     },
     {
-      "id": "app/components/ResponsiveNavigation.tsx:973:spread-props",
+      "id": "app/components/ResponsiveNavigation.tsx:941:spread-props",
       "reason": "The unchanged spread supplies only target=_blank and rel=noreferrer noopener to external native anchors. It does not spread styles or repaint shared components.",
       "evidence": [
         "ResponsiveNavigation.tsx: NavigationAnchor external branch",
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "id": "app/components/CombinedWorkbench.tsx:7974:spread-props",
+      "id": "app/components/CombinedWorkbench.tsx:7727:spread-props",
       "reason": "The local attributes object contains only className=client-workspace, data-layout-recipe, data-ly-density and aria-label. Public Stack/Recipe own layout; no style or paint is spread.",
       "evidence": [
         "app/components/CombinedWorkbench.tsx: attributes object",
@@ -177,7 +177,7 @@
       ]
     },
     {
-      "id": "app/components/CombinedWorkbench.tsx:8228:spread-props",
+      "id": "app/components/CombinedWorkbench.tsx:7971:spread-props",
       "reason": "The local attributes object contains only className=client-workspace, data-layout-recipe, data-ly-density and aria-label. Public Stack/Recipe own layout; no style or paint is spread.",
       "evidence": [
         "app/components/CombinedWorkbench.tsx: attributes object",
@@ -185,11 +185,12 @@
       ]
     },
     {
-      "id": "app/components/WorkbenchInspector.tsx:2884:imperative-style",
-      "reason": "The only imperative style write sets the app-owned --workbench-header-height on the site-owned experience root, measured from its real header. It does not replace a shared token or motion transform. Cleanup removes the same owned property.",
+      "id": "app/components/WorkbenchInspector.tsx:3018:imperative-style",
+      "reason": "The inspector writes the measured editor header height to the document root with the application-owned --workbench-header-height token. Workbench geometry and scroll padding use that measurement. Cleanup removes the token.",
       "evidence": [
         "app/components/WorkbenchInspector.tsx: refresh writes only --workbench-header-height",
-        "tests/dev-browser/studio-layout.spec.ts: desktop preview fits the first screen"
+        "tests/dev-browser/studio-layout.spec.ts: desktop preview fits the first screen",
+        "tests/dev-browser/website-flows.spec.ts: the corrected inventory adjustment stays reachable by pointer"
       ]
     },
     {
@@ -210,7 +211,7 @@
       ]
     },
     {
-      "id": "app/components/labs/InteractionLab.tsx:18117:local-primitive",
+      "id": "app/components/labs/InteractionLab.tsx:17619:local-primitive",
       "reason": "The retained state-collision specimen deliberately uses a native button to expose documented ARIA precedence and persistent state hooks. Its only change is opting into interactive-surface; the existing site-action and collision-surface classes and handlers remain intact.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -220,7 +221,7 @@
       ]
     },
     {
-      "id": "app/components/labs/LayoutLab.tsx:16942:local-primitive",
+      "id": "app/components/labs/LayoutLab.tsx:16509:local-primitive",
       "reason": "The retained Action Bar example demonstrates direct-CSS native markup with the active published preset prefix. Its Save draft button now opts into the shared interaction class without replacing the documented native recipe.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -230,7 +231,7 @@
       ]
     },
     {
-      "id": "app/components/labs/LayoutLab.tsx:17227:local-primitive",
+      "id": "app/components/labs/LayoutLab.tsx:16786:local-primitive",
       "reason": "The retained Action Bar example demonstrates direct-CSS native markup with the active published preset prefix. Its Publish button now opts into the shared interaction class without replacing the documented native recipe.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -240,7 +241,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:6044:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:5858:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -250,7 +251,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:7255:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:7028:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -260,7 +261,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:7572:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:7334:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -270,7 +271,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:14167:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:13737:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -280,7 +281,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:14370:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:13933:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -290,7 +291,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:14623:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:14178:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -300,7 +301,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:14882:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:14429:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -310,7 +311,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:15135:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:14674:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -320,7 +321,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:15385:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:14916:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -330,7 +331,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:15632:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:15155:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -340,7 +341,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:15865:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:15381:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -350,7 +351,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:16121:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:15630:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -360,7 +361,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:16370:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:15871:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -370,7 +371,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:16542:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:16037:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -380,7 +381,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:16827:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:16313:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -390,7 +391,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:20729:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:20105:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -400,7 +401,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:21290:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:20654:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -410,7 +411,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:21776:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:21129:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -420,7 +421,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:27566:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:26748:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -430,7 +431,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:28496:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:27652:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -440,7 +441,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:29325:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:28459:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -450,7 +451,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:30156:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:29268:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",
@@ -460,7 +461,7 @@
       ]
     },
     {
-      "id": "app/components/labs/UiNativeLab.tsx:32249:local-primitive",
+      "id": "app/components/labs/UiNativeLab.tsx:31295:local-primitive",
       "reason": "This reviewed native CSS-library inventory uses getUiSemanticClass/getUiPrefix and the installed public manifest to demonstrate preset controls, native fields, tooltips and documented helper states. The existing native semantics, prefix classes and actions are preserved; this change adds interactive-surface only. Production template and editor controls use the React components.",
       "evidence": [
         "docs/client-refinements.md: shared action targets and retained native inventories",

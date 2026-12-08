@@ -38,10 +38,12 @@ handling and preference storage are site-owned composition.
 ## Paint, motion and exports
 
 Stable editor roots are siblings of the selected preview root, preventing a
-selected preset from repainting its editing controls. All 20 layouts, seven
-recipes, three densities, 20 presets and 26 schemes remain selectable. Modes,
-seven wrappers, 22 primitives, hover strength, three surface levels, reflexes,
-custom colors and motion remain additional controls outside the 218,400 count.
+selected preset from repainting its editing controls. The layout and appearance
+selectors supply 218,400 combinations across 20 layouts, seven recipes, three
+densities, 20 presets, and 26 schemes. Add seven wrapper widths, three display
+modes, and one of 17 named motion presets to get 77,968,800 preset configurations.
+The workbench also exposes 22 primitives, hover strength, three surface levels,
+reflexes, and custom colors.
 
 `MotionSettings.animateConfigurationChanges` defaults to false. The separate
 enabled flag still controls manual playback and overlay motion; all effects and
@@ -114,7 +116,7 @@ Focused cases live in `tests/inspector-state.test.ts`, `tests/motion-settings.te
 `tests/browser/workbench.spec.ts`, `tests/browser/site-spacing.spec.ts`, and the
 updated motion/route cases. Run individual cases rather than a full suite. The
 spacing sweep covers all 20 presets, both native and named schemes, and all three
-modes; this is not exhaustive testing of 218,400 combinations.
+modes. The cases exercise representative workflows across the selectable inventory.
 The additional frame correction is documented in
 [workbench-frame-correction.md](workbench-frame-correction.md), including focused
 geometry, anchor, overlay and responsive checks and the separate final native gate.

@@ -7,6 +7,7 @@
 ## WorkbenchInspector(props) ⇒
 
 Compose labeled navigation above a resizable inspector and independent preview.
+Keep scrolled preview controls below the measured editor header.
 Pointer gestures never write client configuration or invoke lifecycle animation.
 
 **Kind**: global function
