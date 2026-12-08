@@ -1,0 +1,2 @@
+# Keep generated Studio API docs byte-for-byte compatible with their LF generator.
+docs/api/studio/*.md text eol=lf
