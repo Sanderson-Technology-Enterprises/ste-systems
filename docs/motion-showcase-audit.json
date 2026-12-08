@@ -22,57 +22,12 @@
   "beforeBytes": 409,
   "renderedReviews": [
     {
-      "id": "app/components/labs/MotionLab.tsx:13998:dynamic-style",
+      "id": "app/components/labs/MotionLab.tsx:13828:dynamic-style",
       "reason": "The resolved browserStyle contains public Interactive Surface intensity tokens and validated active-palette RGB roles only. Native schemes reset inherited shared RGB roles to initial. No local component paint or competing transforms are introduced.",
       "evidence": [
         "app/components/labs/MotionLab.tsx: browserStyle",
         "app/lib/playground-options.ts: interactionIntensity",
         "client-playground.spec.ts: feedback reflexes, client color edits, native color exports"
-      ]
-    },
-    {
-      "id": "app/components/LabControls.tsx:4623:local-primitive",
-      "reason": "Existing direct-CSS layout selector is preserved with its existing semantic labels and library classes. New recipe, density and motion controls use the public React adapters. This change does not recreate the retained controls.",
-      "evidence": [
-        "git diff app/components/LabControls.tsx",
-        "tests/browser/configuration-motion.spec.ts",
-        "tests/browser/client-playground.spec.ts: main configuration recipes and densities"
-      ]
-    },
-    {
-      "id": "app/components/LabControls.tsx:5235:local-primitive",
-      "reason": "Existing direct-CSS preset selector is preserved with its existing semantic labels and library classes. New recipe, density and motion controls use the public React adapters. This change does not recreate the retained controls.",
-      "evidence": [
-        "git diff app/components/LabControls.tsx",
-        "tests/browser/configuration-motion.spec.ts",
-        "tests/browser/client-playground.spec.ts: main configuration recipes and densities"
-      ]
-    },
-    {
-      "id": "app/components/LabControls.tsx:5807:local-primitive",
-      "reason": "Existing direct-CSS palette selector is preserved with its existing semantic labels and library classes. New recipe, density and motion controls use the public React adapters. This change does not recreate the retained controls.",
-      "evidence": [
-        "git diff app/components/LabControls.tsx",
-        "tests/browser/configuration-motion.spec.ts",
-        "tests/browser/client-playground.spec.ts: main configuration recipes and densities"
-      ]
-    },
-    {
-      "id": "app/components/LabControls.tsx:6494:local-primitive",
-      "reason": "Existing direct-CSS mode radio group is preserved with its existing semantic labels and library classes. New recipe, density and motion controls use the public React adapters. This change does not recreate the retained controls.",
-      "evidence": [
-        "git diff app/components/LabControls.tsx",
-        "tests/browser/configuration-motion.spec.ts",
-        "tests/browser/client-playground.spec.ts: main configuration recipes and densities"
-      ]
-    },
-    {
-      "id": "app/components/LabControls.tsx:10521:local-primitive",
-      "reason": "Existing read-only manual-copy textarea is preserved with its existing semantic labels and library classes. New recipe, density and motion controls use the public React adapters. This change does not recreate the retained controls.",
-      "evidence": [
-        "git diff app/components/LabControls.tsx",
-        "tests/browser/configuration-motion.spec.ts",
-        "tests/browser/client-playground.spec.ts: main configuration recipes and densities"
       ]
     },
     {
@@ -101,7 +56,7 @@
       ]
     },
     {
-      "id": "app/components/CombinedWorkbench.tsx:7974:spread-props",
+      "id": "app/components/CombinedWorkbench.tsx:7727:spread-props",
       "reason": "The local attributes object contains only className=client-workspace, data-layout-recipe, data-ly-density and aria-label. Public Stack/Recipe own layout; no style or paint is spread.",
       "evidence": [
         "app/components/CombinedWorkbench.tsx: attributes object",
@@ -109,7 +64,7 @@
       ]
     },
     {
-      "id": "app/components/CombinedWorkbench.tsx:8228:spread-props",
+      "id": "app/components/CombinedWorkbench.tsx:7971:spread-props",
       "reason": "The local attributes object contains only className=client-workspace, data-layout-recipe, data-ly-density and aria-label. Public Stack/Recipe own layout; no style or paint is spread.",
       "evidence": [
         "app/components/CombinedWorkbench.tsx: attributes object",

@@ -17,7 +17,7 @@ export type EcosystemPackage = {
 };
 
 /** Exact registry version used by installation examples and package contracts. */
-export const UI_STYLE_KIT_INSTALL_SPEC = "2.7.2";
+export const UI_STYLE_KIT_INSTALL_SPEC = "2.9.0";
 
 /** Version-pinned jsDelivr root for the published UI Style Kit package. */
 const UI_STYLE_KIT_CDN_ROOT = `https://cdn.jsdelivr.net/npm/ui-style-kit-css@${UI_STYLE_KIT_INSTALL_SPEC}`;

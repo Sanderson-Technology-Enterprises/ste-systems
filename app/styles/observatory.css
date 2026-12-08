@@ -220,12 +220,19 @@
   block-size: 100%;
 }
 
+/** Keep rotating marker bounds inside the decorative layer. */
+.home-orbit-artwork {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
 .home-orbit-ring {
   position: absolute;
   display: block;
   border: 1px solid rgb(57 211 198 / 68%);
   border-radius: 50%;
-  pointer-events: none;
 }
 
 .home-orbit-ring-1 {

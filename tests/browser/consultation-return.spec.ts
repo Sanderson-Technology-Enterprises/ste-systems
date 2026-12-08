@@ -65,7 +65,8 @@ test("consultation return survives shared-direction restoration and reload", asy
     name: "Open settings",
     exact: true,
   });
-  if (await settings.isVisible()) await settings.click();
+  /** A mobile project must wait for the hydrated settings drawer control. */
+  if (test.info().project.use.isMobile) await settings.click();
   await page
     .getByRole("button", { name: "Review and save", exact: true })
     .last()

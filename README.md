@@ -9,12 +9,14 @@ Open **Review and save** to print a design preference brief or browser PDF, down
 The complete studio runtime is pinned to:
 
 ```sh
-npm install @sanderson-technology-enterprises/ste-usk-react@2.4.0 @sanderson-technology-enterprises/motion-style-css@1.1.0 ui-style-kit-css@2.7.2 ui-style-kit-icons@2.0.0 layout-style-css@3.2.3 interactive-surface-css@1.7.3 next@16.4.6 react@19.3.1 react-dom@19.3.1 modern-screenshot@4.7.0
+npm install @sanderson-technology-enterprises/ste-usk-react@2.5.0 @sanderson-technology-enterprises/motion-style-css@1.1.0 ui-style-kit-css@2.9.0 ui-style-kit-icons@2.0.0 layout-style-css@3.2.3 interactive-surface-css@1.7.3 next@16.4.6 react@19.3.1 react-dom@19.3.1 modern-screenshot@4.7.0
 ```
 
 Run `npm run docs:generate` after changing the studio's JSDoc contracts and `npm run docs:check` to detect generated API drift. The source of truth is the TypeScript code, not the generated Markdown in `docs/api/studio/`.
 
-Run `npm run quality:studio` for the focused local client-studio gate. The existing `npm run quality` command remains available for the broader legacy regression suite.
+Run `npm run quality:studio` for the focused local client-studio gate. The broader
+browser suite runs through `npm run quality` and includes cases tracked in the
+[legacy browser coverage notes](docs/legacy-browser-coverage.md).
 
 [STE Systems](https://stesystems.com/) is the accessible four-library design system from Sanderson Technology Enterprises LLC. It demonstrates how structure, visual identity, interaction, and lifecycle motion can share one semantic HTML contract.
 
@@ -29,7 +31,7 @@ Run `npm run quality:studio` for the focused local client-studio gate. The exist
 | Layer     | Package                                                    | Repository                                                                         | Wiki                                                                                                              | npm                                                                                     | Demo                                                           |
 | --------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | Structure | `layout-style-css@3.2.3`                                   | [Repository](https://github.com/Foscat/Layout-Style-CSS)                           | [Wiki](https://github.com/Foscat/Layout-Style-CSS/wiki)                                                           | [npm](https://www.npmjs.com/package/layout-style-css)                                   | [Live demo](https://foscat.github.io/Layout-Style-CSS/)        |
-| Identity  | `ui-style-kit-css@2.7.2`                                   | [Repository](https://github.com/Foscat/ui-style-kit-css)                           | [Wiki](https://github.com/Foscat/ui-style-kit-css/wiki)                                                           | [npm](https://www.npmjs.com/package/ui-style-kit-css)                                   | [Live demo](https://foscat.github.io/ui-style-kit-css/)        |
+| Identity  | `ui-style-kit-css@2.9.0`                                   | [Repository](https://github.com/Foscat/ui-style-kit-css)                           | [Wiki](https://github.com/Foscat/ui-style-kit-css/wiki)                                                           | [npm](https://www.npmjs.com/package/ui-style-kit-css)                                   | [Live demo](https://foscat.github.io/ui-style-kit-css/)        |
 | Behavior  | `interactive-surface-css@1.7.3`                            | [Repository](https://github.com/Foscat/Interactive-Surface-CSS)                    | [Wiki](https://github.com/Foscat/Interactive-Surface-CSS/wiki)                                                    | [npm](https://www.npmjs.com/package/interactive-surface-css)                            | [Live demo](https://foscat.github.io/Interactive-Surface-CSS/) |
 | Motion    | `@sanderson-technology-enterprises/motion-style-css@1.1.0` | [Repository](https://github.com/Sanderson-Technology-Enterprises/motion-style-css) | [Integration](https://github.com/Sanderson-Technology-Enterprises/motion-style-css/blob/main/docs/INTEGRATION.md) | [npm](https://www.npmjs.com/package/@sanderson-technology-enterprises/motion-style-css) | [Live Lab](https://stesystems.com/lab/#motion)                 |
 
@@ -99,7 +101,7 @@ updates.
 Install the exact aligned foundational releases:
 
 ```bash
-npm install ui-style-kit-css@2.7.2 layout-style-css@3.2.3 interactive-surface-css@1.7.3
+npm install ui-style-kit-css@2.9.0 layout-style-css@3.2.3 interactive-surface-css@1.7.3
 ```
 
 Then load the package entry points in ownership order. UI Style Kit establishes
@@ -117,7 +119,7 @@ import "interactive-surface-css/state-core.css";
 import "layout-style-css";
 ```
 
-UI Style Kit 2.7.2 exposes 20 visual systems and 25 themes through stable
+UI Style Kit 2.9.0 exposes 20 visual systems and 25 themes through stable
 semantic classes such as `.usk-card`,
 `.usk-field`, `.usk-input`, and `.usk-button`. The earlier `.ui-*` component
 classes remain compatibility aliases. Set `data-ui-variant` on semantic
@@ -151,11 +153,11 @@ For static HTML consumers, keep this exact order in the document head:
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.7.2/dist/ui-style-kit.visual.min.css"
+  href="https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.9.0/dist/ui-style-kit.visual.min.css"
 />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.7.2/styles/interactive-surface-theme.css"
+  href="https://cdn.jsdelivr.net/npm/ui-style-kit-css@2.9.0/styles/interactive-surface-theme.css"
 />
 <link
   rel="stylesheet"
@@ -281,21 +283,22 @@ logo-only snapshot is obsolete and must not be used for interaction checks.
 ## Website roadmap reference
 
 The stable technical counting destination is https://stesystems.com/#configuration-reference.
-It explains installed-manifest factors, excluded display modes, and verification boundaries.
+It explains the installed-manifest factors behind 77,968,800 preset configurations.
 The public React overview remains https://stesystems.com/components/#atlas-react.
 See [the three-site roadmap implementation record](docs/website-roadmap-2026-10-19.md) for scope, review captures, and release status.
 
 ## Motion Style CSS
 
-Motion Style CSS is the newest addition to the STE web development system. The fourth CSS layer supplies 17 paired presets and choreography on dedicated shells. Try `/lab/#motion`, read `/components/#atlas-motion`, or use the static reference at `/components/reference/#atlas-motion`. Motion presets are separate from the manifest-derived design-configuration count.
+Motion Style CSS supplies 17 paired presets and choreography on dedicated shells. Try `/lab/#motion`, read `/components/#atlas-motion`, or use the static reference at `/components/reference/#atlas-motion`.
 
 The Motion Lab and embedded guide share a pseudo-browser with six working
 specimen panels: actions, forms, progress, activity data, feedback, and review.
 Choose all 20 layouts, seven recipes, three densities, 20 visual styles, and
-26 color schemes (25 named palettes plus each preset's native scheme). These
-selectors expose every factor in the advertised 218,400 combinations. Display
-modes, seven wrapper sizes, and the 22-primitive layout explorer add more options.
-Edits, filtering, and confirmation use local demo state and publish nothing.
+26 color schemes (25 named palettes plus each preset's native scheme). Those
+choices account for 218,400 layout and appearance combinations. Seven wrapper
+widths, three display modes, and one of 17 named motion presets give 77,968,800
+preset configurations. The 22-primitive layout explorer supports further layout
+composition. Edits, filtering, and confirmation use local demo state.
 
 The homepage’s **Explore every configuration** link opens these controls. Try the
 three Interactive Surface reflex effects and four hover intensity settings.
@@ -322,12 +325,12 @@ preferences take priority. Main Lab recipes and densities are also included in
 shareable configuration URLs. See [the motion showcase implementation record](docs/motion-showcase.md)
 for ownership, timing ranges, and focused verification.
 
-The optional STE USK React 2.4.0 `/motion` adapter retains exiting children and cancels superseded effects. The root React stylesheet and motion stylesheet are each imported once in the application layout.
+The optional STE USK React 2.5.0 `/motion` adapter retains exiting children and cancels superseded effects. The root React stylesheet and motion stylesheet are each imported once in the application layout.
 
 Install the optional React motion integration and its four aligned CSS peers:
 
 ```bash
-npm install @sanderson-technology-enterprises/ste-usk-react@2.4.0 @sanderson-technology-enterprises/motion-style-css@1.1.0 ui-style-kit-css@2.7.2 layout-style-css@3.2.3 interactive-surface-css@1.7.3
+npm install @sanderson-technology-enterprises/ste-usk-react@2.5.0 @sanderson-technology-enterprises/motion-style-css@1.1.0 ui-style-kit-css@2.9.0 layout-style-css@3.2.3 interactive-surface-css@1.7.3
 ```
 
 ```tsx

@@ -16,7 +16,7 @@ import {
   HOME_NAVIGATION_ACTIONS,
   HOME_NAVIGATION_ITEMS,
 } from "./data/navigation";
-import { SUPPORTED_COMBINATIONS_LABEL } from "./data/atlas";
+import { PRESET_CONFIGURATION_LABEL } from "./data/atlas";
 import { NPM_INSTALL } from "./data/ecosystem";
 import { SITE, withBasePath } from "./lib/site";
 import {
@@ -26,6 +26,7 @@ import {
 
 const companyUrl = SITE.owner.url;
 
+/** Search and social metadata for the canonical STE Systems homepage. */
 export const metadata: Metadata = {
   description: SITE.description,
   category: "technology",
@@ -125,10 +126,9 @@ function LabInvitationSection() {
           <p className="section-label">Interactive lab</p>
           <h2 id="lab-title">Configure once. Inspect every layer.</h2>
           <p>
-            Explore {SUPPORTED_COMBINATIONS_LABEL} supported combinations across
-            layout presets, page structures, spacing, visual styles, and color
-            schemes. Light, dark, and high-contrast modes are available in
-            addition to these combinations.
+            Explore {PRESET_CONFIGURATION_LABEL} preset configurations across
+            layout, spacing, visual style, palette, width, display mode, and
+            motion.
           </p>
         </div>
         <a
@@ -235,8 +235,7 @@ export default function Home() {
           <div className="hero-copy ly-stack ly-gap-6">
             <p className="section-label">STE client design studio</p>
             <h1 id="home-title">
-              Plan the look and feel
-              <br />
+              Plan the look and feel <br />
               <em>of your STE website.</em>
             </h1>
             <p className="lede">

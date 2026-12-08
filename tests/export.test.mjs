@@ -4,7 +4,10 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import test from "node:test";
 
-import { collectExportIssues } from "../scripts/verify-export.mjs";
+import {
+  collectExportIssues,
+  readOverviewHeading,
+} from "../scripts/verify-export.mjs";
 
 test("the GitHub Pages export satisfies the production SEO contract", async () => {
   const issues = await collectExportIssues();
@@ -16,9 +19,9 @@ const repositoryRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-/** Expected CSS ceiling for the installed UI Style Kit 2.7.2 identities and studio. */
+/** Expected CSS ceiling for the installed UI Style Kit 2.9.0 identities and studio. */
 const nextCssBudgetBytes = 2944 * 1024;
-/** Expected font ceiling for all ui-style-kit-css 2.7.2 identities. */
+/** Expected font ceiling for all ui-style-kit-css 2.9.0 identities. */
 const exportedFontBudgetBytes = 2560 * 1024;
 const outRoot = path.join(repositoryRoot, "out");
 const googleVerificationFile = "google5abb0289b99a9f42.html";
@@ -35,7 +38,7 @@ const repositoryUrl =
   "https://github.com/Sanderson-Technology-Enterprises/ste-systems";
 const siteTitle = "STE Systems | Accessible Four-Library Design System";
 const siteDescription =
-  "Explore the CSS libraries, STE USK React components, and private STE-Core and STE-SDK toolkit built by Sanderson Technology Enterprises LLC for custom client applications.";
+  "Design a STE website with over 75 million configurations. Explore four CSS libraries, STE USK React, and the private STE-Core and STE-SDK toolkit.";
 const socialImageUrl = `${canonicalUrl}ste-systems-social-preview.png`;
 const socialImageAlt =
   "STE Systems: four CSS layers for structure, appearance, interaction, and motion. Motion Style CSS is the newest addition.";
@@ -187,6 +190,53 @@ test("the Pages artifact publishes a monitor-friendly health page", async () => 
   assert.ok(health.includes('data-theme="midnight-gold"'));
 });
 
+test("the exported search and sharing snippets identify the overview and library reference", async () => {
+  const [index, reference] = await Promise.all([
+    readFile(path.join(outRoot, "index.html"), "utf8"),
+    readFile(
+      path.join(outRoot, "components", "reference", "index.html"),
+      "utf8",
+    ),
+  ]);
+  const referenceDescription =
+    "Read all five library guides, API references, and examples without interactive previews.";
+
+  assert.deepEqual(
+    {
+      overviewDescription: index.match(
+        /<meta name="description" content="([^"]+)"/,
+      )?.[1],
+      overviewHeading: readOverviewHeading(index),
+      overviewCount: index.match(/77,968,800/)?.[0],
+      referenceCanonical: reference.match(
+        /<link rel="canonical" href="([^"]+)"/,
+      )?.[1],
+      referenceTitle: reference.match(
+        /property="og:title" content="([^"]+)"/,
+      )?.[1],
+      referenceDescription: reference.match(
+        /property="og:description" content="([^"]+)"/,
+      )?.[1],
+      referenceImage: reference.match(
+        /property="og:image" content="([^"]+)"/,
+      )?.[1],
+      referenceCard: reference.match(
+        /name="twitter:card" content="([^"]+)"/,
+      )?.[1],
+    },
+    {
+      overviewDescription: siteDescription,
+      overviewHeading: "Plan the look and feel of your STE website.",
+      overviewCount: "77,968,800",
+      referenceCanonical: componentsUrl,
+      referenceTitle: "Library reference | STE Systems",
+      referenceDescription,
+      referenceImage: socialImageUrl,
+      referenceCard: "summary_large_image",
+    },
+  );
+});
+
 test("route structured data separates the overview, lab, and atlas", async () => {
   const [index, lab, components] = await Promise.all([
     readFile(path.join(repositoryRoot, "out", "index.html"), "utf8"),
@@ -289,7 +339,7 @@ test("route structured data separates the overview, lab, and atlas", async () =>
         name: "ui-style-kit-css",
         programmingLanguage: "CSS",
         url: "https://www.npmjs.com/package/ui-style-kit-css",
-        version: "2.7.2",
+        version: "2.9.0",
       },
       {
         codeRepository: "https://github.com/Foscat/Interactive-Surface-CSS",

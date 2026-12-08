@@ -1,5 +1,6 @@
 import {
-  COMBINATION_FACTORS as factors,
+  PRESET_CONFIGURATION_FACTORS as factors,
+  PRESET_CONFIGURATION_LABEL,
   SUPPORTED_COMBINATIONS_LABEL,
 } from "../data/atlas";
 import { ECOSYSTEM_PACKAGES } from "../data/ecosystem";
@@ -20,10 +21,8 @@ export function ConfigurationReference() {
             How this count is calculated
           </h2>
           <p>
-            {SUPPORTED_COMBINATIONS_LABEL} combinations describe the choices
-            supported by this showcase’s installed libraries. Motion presets are
-            documented separately and do not multiply the design-configuration
-            count.
+            The client playground supports {PRESET_CONFIGURATION_LABEL} preset
+            configurations across layout, appearance, and motion.
           </p>
         </div>
         <p className="ly-stack ly-gap-2">
@@ -31,13 +30,16 @@ export function ConfigurationReference() {
             {factors.layouts} layouts × {factors.recipes} recipes ×{" "}
             {factors.densities} spacing densities × {factors.presets} visual
             presets × ({factors.sharedThemes} shared themes +{" "}
-            {factors.nativeSchemesPerPreset} native scheme per preset) ={" "}
-            {SUPPORTED_COMBINATIONS_LABEL}.
+            {factors.nativeSchemesPerPreset} native scheme per preset) ×{" "}
+            {factors.wrapperWidths} wrapper widths × {factors.displayModes}{" "}
+            display modes × {factors.motionPresets} named motion presets ={" "}
+            {PRESET_CONFIGURATION_LABEL}.
           </strong>
           <span>
-            Light, dark, and high-contrast display modes are excluded. A
-            narrower count that omits spacing densities and native schemes will
-            differ, even with the same layout and preset inventory.
+            Layout and appearance account for {SUPPORTED_COMBINATIONS_LABEL}{" "}
+            combinations. Each counted configuration adds a width, a display
+            mode, and one enabled motion preset. Custom colors, timing, and
+            interaction settings offer further choices.
           </span>
         </p>
         <p>
@@ -62,10 +64,8 @@ export function ConfigurationReference() {
             ))}
           </ul>
           <p>
-            These are installed versions, not a claim about the latest registry
-            release. The total is an inventory of supported choices, not proof
-            that every combination has passed end-to-end accessibility or
-            production testing.
+            The total describes selectable settings. Release checks exercise
+            representative configurations and workflows across browsers.
           </p>
           <p>
             Install examples pin these versions so you can reproduce the setup.

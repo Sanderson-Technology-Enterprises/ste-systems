@@ -10,6 +10,12 @@
   inset-block-start: 0;
   z-index: var(--ly-z-header, 20);
 }
+
+/** Reserve space at the document scroll root when nested preview controls scroll into view. */
+html:has(.lab-editor-experience) {
+  scroll-padding-block-start: var(--workbench-header-height, 6rem);
+}
+
 .workbench-introduction {
   padding-block: 1.5rem;
 }
@@ -24,11 +30,11 @@
 .unified-workbench {
   inline-size: min(100% - 2rem, 120rem);
   margin-inline: auto;
-  scroll-margin-block-start: calc(var(--workbench-header-height, 6rem) + 16px);
+  scroll-margin-block-start: 16px;
 }
-/* Document anchors share the measured editor-header clearance, including tablets. */
+/** Leave a readable gap below the document's reserved scroll padding. */
 .lab-editor-experience :where(section[id]) {
-  scroll-margin-block-start: calc(var(--workbench-header-height, 6rem) + 16px);
+  scroll-margin-block-start: 16px;
 }
 .workbench-split {
   min-inline-size: 0;

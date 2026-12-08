@@ -8,5 +8,6 @@
 
 Presents functional website types using the actual isolated template renderer.
 Homepage links and in-studio selection share the same canonical catalog and copy.
+The compact gallery uses homepage ink and retains the leading word of each full accessible action.
 
 **Kind**: global function

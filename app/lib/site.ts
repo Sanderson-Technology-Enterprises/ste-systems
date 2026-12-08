@@ -4,13 +4,14 @@ const productionUrl = `${origin}/`;
 const labPath = "/lab/";
 const componentsPath = "/components/";
 
+/** Public site identity shared by page metadata and structured data. */
 export const SITE = {
   basePath,
   origin,
   name: "STE Systems",
   title: "STE Systems | Accessible Four-Library Design System",
   description:
-    "Explore the CSS libraries, STE USK React components, and private STE-Core and STE-SDK toolkit built by Sanderson Technology Enterprises LLC for custom client applications.",
+    "Design a STE website with over 75 million configurations. Explore four CSS libraries, STE USK React, and the private STE-Core and STE-SDK toolkit.",
   url: productionUrl,
   labPath,
   labUrl: new URL(labPath.replace(/^\/+/, ""), productionUrl).href,

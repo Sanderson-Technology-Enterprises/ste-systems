@@ -26,6 +26,23 @@ test("axe finds no violations on the focused homepage", async ({
   await page.goto("./");
   const results = await new AxeBuilder({ page }).analyze();
   await expectNoAxeViolations(results, testInfo, "axe-homepage.json");
+
+  /** Light mode uses the same starter actions with its own theme colors. */
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./?site-mode=light");
+  await expect(page.locator(".home-experience")).toHaveAttribute(
+    "data-mode",
+    "light",
+  );
+  const lightGalleryResults = await new AxeBuilder({ page })
+    .include(".website-template-gallery")
+    .withRules(["color-contrast"])
+    .analyze();
+  await expectNoAxeViolations(
+    lightGalleryResults,
+    testInfo,
+    "axe-homepage-light-gallery.json",
+  );
 });
 
 test(

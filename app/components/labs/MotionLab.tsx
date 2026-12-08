@@ -29,8 +29,9 @@ import {
   type LayoutPersonality,
 } from "../../data/catalog";
 import {
+  ATLAS_COVERAGE,
   LAYOUT_DENSITIES,
-  SUPPORTED_COMBINATIONS_LABEL,
+  PRESET_CONFIGURATION_LABEL,
 } from "../../data/atlas";
 import { formatThemeLabel, type LabTheme } from "../../lib/configuration";
 import { CustomThemeEditor, SHARED_COLOR_ROLES } from "../CustomThemeEditor";
@@ -225,10 +226,10 @@ export function MotionLab({ embedded = false }: MotionLabProps) {
         </p>
       </header>
       <p>
-        All {SUPPORTED_COMBINATIONS_LABEL} counted combinations are selectable:
-        layout, recipe, spacing density, visual style, and color scheme. Display
-        modes, motion, hover intensity, and custom colors provide additional
-        controls.
+        Explore {PRESET_CONFIGURATION_LABEL} preset configurations by combining
+        layout, recipe, spacing density, visual style, color scheme, wrapper
+        width, display mode, and a named motion preset. Adjust hover intensity
+        and custom colors to refine the result.
       </p>
       <MotionSettings />
       <CustomThemeEditor
@@ -347,17 +348,7 @@ export function MotionLab({ embedded = false }: MotionLabProps) {
             })
           }
         >
-          {(
-            [
-              "compact",
-              "prose",
-              "content",
-              "workspace",
-              "wide",
-              "full",
-              "breakout",
-            ] as const
-          ).map((wrapper) => (
+          {ATLAS_COVERAGE.layout.wrappers.map((wrapper) => (
             <option key={wrapper} value={wrapper}>
               {wrapper}
             </option>

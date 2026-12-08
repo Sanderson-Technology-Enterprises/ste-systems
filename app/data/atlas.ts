@@ -1,6 +1,9 @@
 import interactionManifest from "interactive-surface-css/manifest.json";
 import layoutManifest from "layout-style-css/manifest.json";
 import uiManifest from "ui-style-kit-css/manifest.json";
+import { presets as pairedMotionPresets } from "@sanderson-technology-enterprises/motion-style-css";
+
+import { UI_MODES } from "./catalog";
 
 type SelectorEntry = {
   readonly selector: string;
@@ -42,11 +45,7 @@ const publishedUiManifest = uiManifest as UiAtlasManifest;
 /** Layout Style CSS spacing-density settings supported by `data-ly-density`. */
 export const LAYOUT_DENSITIES = ["compact", "normal", "spacious"] as const;
 
-/**
- * Provides manifest-backed coverage lists for every contract represented by
- * the Component Atlas. Display modes remain available at runtime but are not
- * treated as distinct design combinations.
- */
+/** Provides manifest-backed coverage lists for the Component Atlas. */
 export const ATLAS_COVERAGE = Object.freeze({
   layout: Object.freeze({
     areas: layoutManifest.areas,
@@ -79,7 +78,7 @@ export const ATLAS_COVERAGE = Object.freeze({
 });
 
 /**
- * Manifest-derived factors shared by the public explanation and total.
+ * Manifest-derived layout and appearance factors.
  * Each preset supports the shared themes plus one native color scheme.
  */
 export const COMBINATION_FACTORS = Object.freeze({
@@ -103,6 +102,25 @@ export const SUPPORTED_COMBINATIONS =
   (COMBINATION_FACTORS.sharedThemes +
     COMBINATION_FACTORS.nativeSchemesPerPreset);
 
-/** Locale-formatted combination count used in public product copy. */
+/** Locale-formatted subtotal for the layout and appearance controls. */
 export const SUPPORTED_COMBINATIONS_LABEL =
   SUPPORTED_COMBINATIONS.toLocaleString("en-US");
+
+/** Discrete presets available together in the client playground. */
+export const PRESET_CONFIGURATION_FACTORS = Object.freeze({
+  ...COMBINATION_FACTORS,
+  wrapperWidths: ATLAS_COVERAGE.layout.wrappers.length,
+  displayModes: UI_MODES.length,
+  motionPresets: pairedMotionPresets.length,
+});
+
+/** Count each width and display mode with one enabled, named motion preset. */
+export const PRESET_CONFIGURATION_COUNT =
+  SUPPORTED_COMBINATIONS *
+  PRESET_CONFIGURATION_FACTORS.wrapperWidths *
+  PRESET_CONFIGURATION_FACTORS.displayModes *
+  PRESET_CONFIGURATION_FACTORS.motionPresets;
+
+/** Locale-formatted count for the homepage and technical reference. */
+export const PRESET_CONFIGURATION_LABEL =
+  PRESET_CONFIGURATION_COUNT.toLocaleString("en-US");

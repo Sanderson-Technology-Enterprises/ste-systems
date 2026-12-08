@@ -36,8 +36,9 @@ test("records the installed studio identity without server runtime or private va
     assert.equal(
       packages.get("@sanderson-technology-enterprises/ste-usk-react")
         .installedVersion,
-      "2.4.0",
+      "2.5.0",
     );
+    assert.equal(packages.get("ui-style-kit-css").installedVersion, "2.9.0");
     assert.match(
       packages.get("ui-style-kit-css").packageSha256,
       /^[a-f0-9]{64}$/u,

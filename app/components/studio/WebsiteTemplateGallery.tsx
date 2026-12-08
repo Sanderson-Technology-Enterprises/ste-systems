@@ -22,6 +22,7 @@ import { PreviewFrame } from "./PreviewFrame";
 /**
  * Presents functional website types using the actual isolated template renderer.
  * Homepage links and in-studio selection share the same canonical catalog and copy.
+ * The compact gallery uses homepage ink and retains the leading word of each full accessible action.
  */
 export function WebsiteTemplateGallery({
   plan,
@@ -51,7 +52,9 @@ export function WebsiteTemplateGallery({
     >
       <Layout.Stack gap={4}>
         <div>
-          <p className="studio-eyebrow">Start with a purpose</p>
+          <p className={compact ? "section-label" : "studio-eyebrow"}>
+            Start with a purpose
+          </p>
           <h2>Choose your website type</h2>
           <p>
             Pick the pages and everyday interactions that fit your project. Make
@@ -100,7 +103,7 @@ export function WebsiteTemplateGallery({
                             Start with {template.label}
                           </span>
                           <span className="website-template-action-short">
-                            Choose
+                            Start
                           </span>
                         </Button>
                       ) : (
@@ -118,7 +121,7 @@ export function WebsiteTemplateGallery({
                             )
                           }
                         >
-                          {compact ? "Choose" : `Start with ${template.label}`}
+                          {compact ? "Start" : `Start with ${template.label}`}
                         </Link>
                       )}
                     </Layout.Stack>

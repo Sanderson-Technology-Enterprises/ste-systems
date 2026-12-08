@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { createRequire } from "node:module";
 import AxeBuilder from "@axe-core/playwright";
+import { presets as motionPresets } from "@sanderson-technology-enterprises/motion-style-css";
 import { setDockedViewport } from "./workbench-helpers";
 
 test.beforeEach(setDockedViewport);
@@ -14,6 +15,8 @@ const COMBINATION_FACTORS = {
   densities: 3,
   presets: uiManifest.presets.length,
   sharedThemes: uiManifest.themes.length,
+  wrapperWidths: layoutManifest.wrappers.length,
+  displayModes: uiManifest.modes.length,
 };
 
 test("native editorial workflow descriptions retain readable contrast", async ({
@@ -214,11 +217,18 @@ test("client playground exposes every counted configuration factor and applies r
     ["Preview density", COMBINATION_FACTORS.densities],
     ["Preview style", COMBINATION_FACTORS.presets],
     ["Preview palette", COMBINATION_FACTORS.sharedThemes + 1],
+    ["Preview wrapper", COMBINATION_FACTORS.wrapperWidths],
+    ["Preview appearance", COMBINATION_FACTORS.displayModes],
   ] as const) {
     await expect(
       lab.getByLabel(label, { exact: true }).locator("option"),
     ).toHaveCount(count);
   }
+  await expect(
+    lab
+      .getByLabel("Motion preset", { exact: true })
+      .locator('option:not([value="random"])'),
+  ).toHaveCount(motionPresets.length);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await lab.getByLabel("Preview recipe", { exact: true }).selectOption("docs");
   await expect(lab.locator("[data-playground-recipe]")).toHaveAttribute(
