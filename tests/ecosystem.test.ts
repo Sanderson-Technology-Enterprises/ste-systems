@@ -950,7 +950,7 @@ test("site identity targets the transferred organization", () => {
   );
   assert.equal(
     site.socialImageAlt,
-    "STE Systems: four CSS layers for structure, appearance, interaction, and motion. Motion Style CSS is the newest addition.",
+    "STE Systems with symbols for layout, identity, and interaction. Three libraries, one interface, 77,968,800 possibilities.",
   );
   assert.equal(site.brandLogoPath, "ste-systems-logo.png");
   assert.equal(site.brandLogo, "https://stesystems.com/ste-systems-logo.png");
