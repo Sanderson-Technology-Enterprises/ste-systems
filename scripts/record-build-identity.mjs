@@ -3,12 +3,15 @@
  * @description Record installed package identity for the exported STE Systems studio.
  * This static receipt does not assert a server runtime or an admitted release.
  */
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { lstatSync } from "node:fs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
+const SOURCE_COMMIT = /^[a-f0-9]{40}$/u;
 const DESIGN_PACKAGES = new Set([
   "interactive-surface-css",
   "layout-style-css",
@@ -57,6 +60,93 @@ async function sha256(path) {
   return createHash("sha256")
     .update(await readFile(path))
     .digest("hex");
+}
+
+/**
+ * @description Resolve a static build's source against Git and Render's claimed commit.
+ * A dirty local checkout may produce diagnostic identity but cannot claim a
+ * release source. A hosted build with mismatched or dirty source fails closed.
+ * Inherited Git overrides cannot redirect inspection to a different checkout.
+ * @param {string} root Studio checkout containing the build input.
+ * @returns {{sourceState: string, sourceCommit: string|null, checkoutCommit: string|null}} Source identity.
+ */
+export function resolveStudioSourceIdentity(root) {
+  const checkoutRoot = resolve(root);
+  const gitEnv = Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !/^GIT_/iu.test(name)),
+  );
+  const deployed = String(process.env.RENDER_GIT_COMMIT ?? "")
+    .trim()
+    .toLowerCase();
+  if (deployed && !SOURCE_COMMIT.test(deployed))
+    throw Error("The Render source commit is invalid.");
+  const git = spawnSync(
+    "git",
+    ["-C", checkoutRoot, "rev-parse", "HEAD^{commit}"],
+    {
+      encoding: "utf8",
+      env: gitEnv,
+      timeout: 3000,
+      maxBuffer: 256,
+      windowsHide: true,
+    },
+  );
+  const checkout =
+    git.status === 0
+      ? String(git.stdout ?? "")
+          .trim()
+          .toLowerCase()
+      : "";
+  if (checkout && !SOURCE_COMMIT.test(checkout))
+    throw Error("The checkout source commit is invalid.");
+  if (deployed && checkout && deployed !== checkout)
+    throw Error("The Render source commit does not match the checkout.");
+  if (!checkout) {
+    if (
+      deployed &&
+      lstatSync(join(checkoutRoot, ".git"), { throwIfNoEntry: false })
+    )
+      throw Error("The hosted studio build cannot inspect its Git metadata.");
+    return deployed
+      ? {
+          sourceState: "provider-attested",
+          sourceCommit: deployed,
+          checkoutCommit: null,
+        }
+      : { sourceState: "unverified", sourceCommit: null, checkoutCommit: null };
+  }
+  const status = spawnSync(
+    "git",
+    [
+      "-C",
+      checkoutRoot,
+      "status",
+      "--porcelain=v1",
+      "--untracked-files=normal",
+    ],
+    {
+      encoding: "utf8",
+      env: gitEnv,
+      timeout: 3000,
+      maxBuffer: 1024 * 1024,
+      windowsHide: true,
+    },
+  );
+  if (status.status !== 0)
+    throw Error("The studio build cannot verify its checkout state.");
+  if (String(status.stdout ?? "").trim()) {
+    if (deployed) throw Error("The hosted studio checkout is dirty.");
+    return {
+      sourceState: "dirty",
+      sourceCommit: null,
+      checkoutCommit: checkout,
+    };
+  }
+  return {
+    sourceState: "clean",
+    sourceCommit: checkout,
+    checkoutCommit: checkout,
+  };
 }
 
 /**
@@ -122,12 +212,14 @@ export async function collectStudioBuildIdentity({
   }
   if (packages.length === 0)
     throw Error("No installed studio packages were inspected.");
+  const source = resolveStudioSourceIdentity(checkout);
   return {
     schemaVersion: 1,
     consumerId: manifest.name,
     siteVersion: manifest.version,
     buildTarget: "static-studio",
     observedAt,
+    ...source,
     packageInspection: "observed-unverified-release",
     packages,
     runtimeEvidence: { mode: "not-applicable", status: "not-applicable" },
