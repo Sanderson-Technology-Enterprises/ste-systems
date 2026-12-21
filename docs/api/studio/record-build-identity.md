@@ -11,12 +11,29 @@ This static receipt does not assert a server runtime or an admitted release.
 
 - [scripts/record-build-identity](#module_scripts/record-build-identity)
   - _static_
+    - [.resolveStudioSourceIdentity(root)](#module_scripts/record-build-identity.resolveStudioSourceIdentity) ⇒ <code>Object</code>
     - [.collectStudioBuildIdentity([options])](#module_scripts/record-build-identity.collectStudioBuildIdentity) ⇒ <code>Promise.&lt;object&gt;</code>
     - [.writeStudioBuildIdentity([options])](#module_scripts/record-build-identity.writeStudioBuildIdentity) ⇒ <code>Promise.&lt;object&gt;</code>
   - _inner_
     - [~selectedPackages(manifest)](#module_scripts/record-build-identity..selectedPackages) ⇒ <code>Array.&lt;string&gt;</code>
     - [~inside(parent, child)](#module_scripts/record-build-identity..inside) ⇒ <code>boolean</code>
     - [~sha256(path)](#module_scripts/record-build-identity..sha256) ⇒ <code>Promise.&lt;string&gt;</code>
+
+<a name="module_scripts/record-build-identity.resolveStudioSourceIdentity"></a>
+
+### scripts/record-build-identity.resolveStudioSourceIdentity(root) ⇒ <code>Object</code>
+
+Resolve a static build's source against Git and Render's claimed commit.
+A dirty local checkout may produce diagnostic identity but cannot claim a
+release source. A hosted build with mismatched or dirty source fails closed.
+Inherited Git overrides cannot redirect inspection to a different checkout.
+
+**Kind**: static method of [<code>scripts/record-build-identity</code>](#module_scripts/record-build-identity)
+**Returns**: <code>Object</code> - Source identity.
+
+| Param | Type                | Description                                 |
+| ----- | ------------------- | ------------------------------------------- |
+| root  | <code>string</code> | Studio checkout containing the build input. |
 
 <a name="module_scripts/record-build-identity.collectStudioBuildIdentity"></a>
 
