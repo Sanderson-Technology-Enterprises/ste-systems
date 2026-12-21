@@ -5,6 +5,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { lstatSync } from "node:fs";
 import { readFile, realpath, writeFile } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,7 +101,12 @@ export function resolveStudioSourceIdentity(root) {
     throw Error("The checkout source commit is invalid.");
   if (deployed && checkout && deployed !== checkout)
     throw Error("The Render source commit does not match the checkout.");
-  if (!checkout)
+  if (!checkout) {
+    if (
+      deployed &&
+      lstatSync(join(checkoutRoot, ".git"), { throwIfNoEntry: false })
+    )
+      throw Error("The hosted studio build cannot inspect its Git metadata.");
     return deployed
       ? {
           sourceState: "provider-attested",
@@ -108,6 +114,7 @@ export function resolveStudioSourceIdentity(root) {
           checkoutCommit: null,
         }
       : { sourceState: "unverified", sourceCommit: null, checkoutCommit: null };
+  }
   const status = spawnSync(
     "git",
     [

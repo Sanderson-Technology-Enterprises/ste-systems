@@ -115,6 +115,8 @@ test("labels source from a checkout without Git as unverified or provider attest
       sourceCommit: "f".repeat(40),
       checkoutCommit: null,
     });
+    await writeFile(join(root, ".git"), "gitdir: missing\n");
+    assert.throws(() => resolveStudioSourceIdentity(root), /Git metadata/i);
     process.env.RENDER_GIT_COMMIT = "invalid";
     assert.throws(() => resolveStudioSourceIdentity(root), /invalid/i);
   } finally {
