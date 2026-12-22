@@ -649,9 +649,11 @@ test("package manifest and repository omit the obsolete authoring stack", async 
   assert.equal(declaredDependencies.tailwindcss, undefined);
   assert.equal(declaredDependencies["@tailwindcss/postcss"], undefined);
   assert.equal(declaredDependencies.postcss, undefined);
-  await assert.rejects(access(new URL("../.npmrc", import.meta.url)), {
-    code: "ENOENT",
-  });
+  const npmConfig = await readFile(
+    new URL("../.npmrc", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(npmConfig, /legacy-peer-deps|tailwind|postcss/u);
   await assert.rejects(
     access(new URL("../postcss.config.mjs", import.meta.url)),
     { code: "ENOENT" },
