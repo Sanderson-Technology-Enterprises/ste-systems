@@ -123,7 +123,7 @@
       ]
     },
     {
-      "id": "app/components/WorkbenchInspector.tsx:7592:dynamic-class",
+      "id": "app/components/WorkbenchInspector.tsx:9748:dynamic-class",
       "reason": "The editor helper receives site-owned inspector-navigation, inspector-panel-root, and empty class names. Public InterfaceRoot owns paint. The application owns its horizontal navigation composition and resize geometry.",
       "evidence": [
         "app/components/WorkbenchInspector.tsx: editor call sites",
@@ -185,7 +185,7 @@
       ]
     },
     {
-      "id": "app/components/WorkbenchInspector.tsx:3018:imperative-style",
+      "id": "app/components/WorkbenchInspector.tsx:3229:imperative-style",
       "reason": "The inspector writes the measured editor header height to the document root with the application-owned --workbench-header-height token. Workbench geometry and scroll padding use that measurement. Cleanup removes the token.",
       "evidence": [
         "app/components/WorkbenchInspector.tsx: refresh writes only --workbench-header-height",
@@ -202,12 +202,28 @@
       ]
     },
     {
-      "id": "app/components/studio/StudioPreviewClient.tsx:8477:dynamic-style",
-      "reason": "The frame applies validated public RGB palette roles and documented Interactive Surface intensity tokens to its isolated InterfaceRoot. It does not assign component paint or lifecycle transforms.",
+      "id": "app/components/studio/StudioPreviewClient.tsx:19339:dynamic-style",
+      "reason": "The isolated sample root receives validated RGB palette roles, native icon ink hooks, and public Interactive Surface intensity tokens. Its optional background shows the selected page-background color. Preview motion runs on a dedicated shell.",
       "evidence": [
         "app/components/studio/StudioPreviewClient.tsx: style",
         "app/lib/design-plan.ts: validateVisualDesign",
-        "tests/browser/design-studio.spec.ts: colors, icons, viewport and capture"
+        "tests/dev-browser/preview-feedback.spec.ts: each named palette color paints its described sample state"
+      ]
+    },
+    {
+      "id": "app/components/studio/scenarios/ScenarioScaffold.tsx:4521:spread-props",
+      "reason": "The header landmark receives the published Layout padding prop and sample inspection attributes when the header primitive is selected. Layout.Header renders the structural change.",
+      "evidence": [
+        "app/components/studio/scenarios/ScenarioScaffold.tsx: landmark and Layout.Header",
+        "tests/dev-browser/preview-feedback.spec.ts: each layout primitive has a distinct rendered result on the marketing template"
+      ]
+    },
+    {
+      "id": "app/components/studio/scenarios/ScenarioScaffold.tsx:5066:spread-props",
+      "reason": "The footer landmark receives the published Layout padding prop and sample inspection attributes when the footer primitive is selected. Layout.Footer renders the structural change.",
+      "evidence": [
+        "app/components/studio/scenarios/ScenarioScaffold.tsx: landmark and Layout.Footer",
+        "tests/dev-browser/preview-feedback.spec.ts: a structural edit compares the same newsletter page on both sides"
       ]
     },
     {

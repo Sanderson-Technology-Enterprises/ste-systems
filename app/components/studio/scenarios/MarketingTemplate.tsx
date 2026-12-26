@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCollection } from "./TemplateCollection";
+
 import { useState } from "react";
 import {
   Badge,
@@ -18,7 +20,11 @@ import {
 } from "./ScenarioScaffold";
 
 /** A service-led marketing site keeps its hero separate from page-width services. */
-export function MarketingTemplate({ model, navigate }: ScenarioProps) {
+export function MarketingTemplate({
+  model,
+  navigate,
+  paletteSample,
+}: ScenarioProps) {
   const [confirmation, setConfirmation] = useState(false);
   const outcome = useSampleOutcome();
   const home = model.preview.screen === "home";
@@ -44,13 +50,16 @@ export function MarketingTemplate({ model, navigate }: ScenarioProps) {
       <section aria-label="Our services">
         <Layout.Stack gap={4}>
           <h2>A thoughtful approach, from start to finish.</h2>
-          <Layout.Grid minColumnWidth="14rem" gap={4}>
+          <TemplateCollection
+            label="Service cards"
+            configuration={model.design.primitive}
+          >
             {[
               "Discover the possibilities",
               "Make a considered choice",
               "Build with confidence",
             ].map((title, index) => (
-              <div key={title} data-motion-item>
+              <div key={title}>
                 <Card
                   interactive
                   spacing="comfortable"
@@ -71,7 +80,7 @@ export function MarketingTemplate({ model, navigate }: ScenarioProps) {
                 </Card>
               </div>
             ))}
-          </Layout.Grid>
+          </TemplateCollection>
         </Layout.Stack>
       </section>
       <blockquote>
@@ -84,6 +93,7 @@ export function MarketingTemplate({ model, navigate }: ScenarioProps) {
     <ScenarioScaffold
       model={model}
       navigate={navigate}
+      paletteSample={paletteSample}
       navigation={[
         { screen: "home", label: "Home" },
         { screen: "inquiry", label: "Contact" },
@@ -97,13 +107,16 @@ export function MarketingTemplate({ model, navigate }: ScenarioProps) {
         {home ? (
           <>
             <Badge>Independent work. Personal service.</Badge>
-            <h1>{model.copy.headline}</h1>
+            <div data-preview-target="headline">
+              <h1>{model.copy.headline}</h1>
+            </div>
             <p>
               Thoughtful services for people who value practical ideas, clear
               communication and careful delivery.
             </p>
             <Button
               surfaceLevel={scenarioLevel(model, 2)}
+              data-preview-target="action"
               onClick={() => navigate("inquiry")}
             >
               <ScenarioIcon model={model} name="mail" />

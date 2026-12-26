@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCollection } from "./TemplateCollection";
+
 import { useState } from "react";
 import {
   Badge,
@@ -29,7 +31,11 @@ const PRODUCTS = [
 ] as const;
 
 /** Product discovery, details, and an editable sample cart remain local to this preview. */
-export function StorefrontTemplate({ model, navigate }: ScenarioProps) {
+export function StorefrontTemplate({
+  model,
+  navigate,
+  paletteSample,
+}: ScenarioProps) {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [selected, setSelected] = useState("Field notebook");
@@ -69,10 +75,15 @@ export function StorefrontTemplate({ model, navigate }: ScenarioProps) {
     <ScenarioScaffold
       model={model}
       navigate={navigate}
+      paletteSample={paletteSample}
       brand="Everyday Supply"
       navigation={[
         { screen: "browse", label: "Shop" },
-        { screen: "cart", label: `View cart (${count})` },
+        {
+          screen: "cart",
+          label: (model.copy.action || "View cart") + " (" + count + ")",
+          primary: true,
+        },
       ]}
       notice={outcome.notice}
       error={outcome.error}
@@ -202,7 +213,9 @@ export function StorefrontTemplate({ model, navigate }: ScenarioProps) {
         ) : (
           <>
             <Badge>Objects for a thoughtful day</Badge>
-            <h1>{model.copy.headline}</h1>
+            <div data-preview-target="headline">
+              <h1>{model.copy.headline}</h1>
+            </div>
             <p>
               Useful objects, carefully selected. Explore a sample store and its
               everyday interactions.
@@ -226,9 +239,12 @@ export function StorefrontTemplate({ model, navigate }: ScenarioProps) {
                 ))}
               </Form.Select>
             </Layout.Cluster>
-            <Layout.Grid minColumnWidth="14rem" gap={4}>
+            <TemplateCollection
+              label="Product collection"
+              configuration={model.design.primitive}
+            >
               {visible.map((item, index) => (
-                <div key={item.name} data-motion-item>
+                <div key={item.name}>
                   <Card
                     interactive
                     spacing="comfortable"
@@ -269,7 +285,7 @@ export function StorefrontTemplate({ model, navigate }: ScenarioProps) {
                   </Card>
                 </div>
               ))}
-            </Layout.Grid>
+            </TemplateCollection>
             {!visible.length && (
               <p>No matching products. Try another search.</p>
             )}

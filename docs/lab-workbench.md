@@ -1,62 +1,30 @@
-# Unified client workbench
+# Website design studio
 
-The Lab presents one configuration source through Appearance, Layout, Interaction,
-Motion, and Export groups. The default view is the six-panel component board;
-application and primitive views remain mounted so their sample data survives view
-changes. Detailed developer examples mount only when their disclosure is opened
-and follow the same configuration. Existing section fragments open the matching
-inspector group; `#integrate` opens the integration proofs.
+Choose a starter at `/lab/` or open a saved design. The editor and the sample both remain available while you work. The preview toolbar changes the sample page or viewport. **Compare** keeps saved alternatives A and B, and **Save and export** manages the design file, visual link, image, and printable brief.
 
-## Inspector behavior
+## Follow a change in the sample
 
-Desktop editing uses a viewport-height frame below the measured site header,
-with 16px top and bottom gutters. Header and viewport changes recalculate it.
-The borderless activity rail, inspector boundary and divider share one height.
-The inspector has one outer border and a 16px interior. Its controls and the
-preview content have separate public Layout.Scroll hosts; toolbar, browser chrome
-and status remain outside those hosts. Introduction and guides remain in normal
-document flow. Below 1024px, or below 600px viewport height, preview content uses
-page flow. Short desktop windows keep the rail; narrow windows use the Drawer.
+1. Open **Guide** and choose a step to go directly to the headline field, page arrangement picker, or entrance playback button.
+2. Commit an edit to bring the affected area into view and outline it. Text and timing edits commit their highlight on Enter or when you leave the field. Focus stays in the editor while the sample scrolls. Finishing a guide step clears its tip, and on phones the guide scrolls the settings pane to the selected field.
+3. When the relevant area is on another sample page, the preview opens that page for inspection. Use **Return to** to resume the previous page. The page and settings saved in the design remain available during the demonstration.
+4. Read the last-edit summary below the sample and use **Before** and **After** to compare the effect on the same page and device. If you prefer **Before**, select **Revert this edit** to undo the latest visual edit.
+5. Use **Undo** and **Redo** to step through up to ten visual edits from **Recent edits**. Each step preserves unrelated project details and saves the resulting design. A new edit after Undo starts a new sequence from that point. The history resets when you reopen the studio or replace the design.
 
-The editor uses the installed public Layout Sidebar and Drawer components. The
-packages do not publish a resize controller, so pointer capture, snapping, keyboard
-handling and preference storage are site-owned composition.
+**Content** edits the business name, headline, and main action. **Style and colors** applies the style, palette, display mode, and icons. Advanced colors highlight a real surface, action state, or message in the sample. **Page layout** applies the content width, page arrangement, spacing, personality, and primitive. Width limits can look identical on a narrow viewport. Use **View wide sample** beside the width edit feedback to compare both values at 2048 px. The wide preview keeps **Return to selected device** above the sample while you scroll and edit other settings. Returning restores the selected viewport and focuses its control. Structural primitives demonstrate the page, header, main content, or footer. Collection primitives rearrange actual service cards, products, issues, stories, equipment stations, or stock metrics.
 
-- Activity rail: 48px; default expanded inspector: 320px; readable minimum: 240px.
-- A half-minimum 120px pointer threshold snaps closed and reopens from the rail.
-- The maximum reserves 360px for the preview, with measured safety insets; there
-  is no arbitrary 480px cap. Resizing the viewport clamps display without replacing
-  the remembered preference.
-- Toggle-open restores the remembered width. Double-click resets to 320px.
-- Arrow keys resize by 16px; Shift changes the step to 64px. Home collapses, End
-  expands to the available maximum, Enter toggles, and Escape cancels a drag.
-- Below 1024px, the public Drawer owns focus trapping, Escape, backdrop dismissal
-  and restoration. Mobile group changes preserve desktop dimensions and visibility.
-- `ste-systems:inspector:v1` stores width, visibility and group. Invalid or blocked
-  storage falls back safely. Inspector preferences never enter client exports.
+**Interactions** shows hover lift on the actual sample action and elevation on its content surfaces. **Show hover on the sample** is available on touch screens. Sample forms, carts, stock changes, and operator actions use local demonstration data.
 
-## Paint, motion and exports
+## Try Motion Style CSS
 
-Stable editor roots are siblings of the selected preview root, preventing a
-selected preset from repainting its editing controls. The layout and appearance
-selectors supply 218,400 combinations across 20 layouts, seven recipes, three
-densities, 20 presets, and 26 schemes. Add seven wrapper widths, three display
-modes, and one of 17 named motion presets to get 77,968,800 preset configurations.
-The workbench also exposes 22 primitives, hover strength, three surface levels,
-reflexes, and custom colors.
+Open **Motion** and pick a preset, or use **Advanced animation** to change the entrance, exit, easing, duration, delay, or stagger interval. **Direction** becomes available when an entrance or exit uses Slide, Curtain, or Scanline. The playback bar stays above the sample as you scroll through settings. Selecting a motion setting cues its demonstration. Use the animation picker to choose another demonstration. **Entrance** and **Exit** use the headline, **Stagger** uses the sample items, and **Design change** applies a temporary mode change. **Animate design changes** uses the chosen entrance when a visual setting changes. **Replay** repeats the last demonstration, and **Stop and reset** restores the preview. Reduced motion takes priority while the affected area stays highlighted.
 
-`MotionSettings.animateConfigurationChanges` defaults to false. The separate
-enabled flag still controls manual playback and overlay motion; all effects and
-timings default to random. Editor resizing/group navigation never animates the
-preview. Reduced motion takes priority. Optional configuration effects use one
-cancellation owner and commit only the newest request.
+On phones, select **Stagger** and choose **Play larger preview** to fit the whole collection in the live sample. Choose **Back to settings** to return to the last motion setting you used.
 
-The existing four-field URLs and storage remain valid, including optional recipe
-and density fields. Exports include the effective recipe and density even when
-an older URL omits them. Links carry those catalog choices. Configuration JSON also
-includes wrapper, interaction, primitive, motion and applied custom-variable
-settings. Theme CSS/JSON exports retain their native/shared token ownership and
-manual clipboard fallback.
+## Preview and design files
+
+On desktop, the editing tabs share one row with **Compare** and **Save and export** on the right. The settings and sample scroll independently. On phones, **Sample page** and **Device** share the top row of the preview toolbar. **Settings** and **Fullscreen** are in the row below. Open **Settings** and use **Settings section** to switch panels below the sample. A same-origin frame renders the template at the selected viewport. Each report is tied to its render request. Highlights, temporary screens, last-edit comparisons, and test playback belong to the editor session. Saved alternatives A and B, exported images, and the printable brief use the working design and sample.
+
+Legacy links and designs use the same portable plan schema. The installed STE libraries own layout, visual style, interaction states, and motion. Editor-specific presentation uses scoped styles for the preview, its outline, and responsive settings.
 
 ## Site spacing and logo
 
@@ -108,6 +76,10 @@ escapes the scroll boundary. Existing entrance/exit motion is retained.
 
 ## Verification and delivery
 
+The current studio checks exercise rendered feedback through `tests/dev-browser/preview-feedback.spec.ts` and the exported design studio, consultation, and motion cases in `npm run test:studio:browser`. Run `npm run quality:studio` after generating the JSDoc reference with `npm run docs:generate`. Edit the TypeScript source for changes to generated API pages.
+
+### Earlier workbench reviews
+
 The accumulated pre-commit integration review is recorded in
 [lab-pr-readiness.md](lab-pr-readiness.md), including Pages asset-path repairs,
 fixture landmark names, final spacing corrections and the native rendered replay.
@@ -138,6 +110,3 @@ fixture controls compose public UI button variants with interaction hooks; a
 missing library remains inert. Fixture headings use a site-owned wrapping rule
 for narrow embedded documents. See the PR handoff for the CI findings and focused
 replays, including the fully loaded nine-frame accessibility check.
-
-This repository has no jsdoc2md generation command. Changed reusable APIs carry
-JSDoc-compatible comments; no generator or shared-library release is introduced.

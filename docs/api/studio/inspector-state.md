@@ -38,7 +38,7 @@ Inspector groups share one preview instead of owning independent configurations.
 Reserve the divider and a usable preview beside the inspector.
 
 **Kind**: global function
-**Returns**: Maximum expanded inspector width; narrow screens use a drawer instead.
+**Returns**: Maximum expanded inspector width. Narrow screens stack the inspector below the preview.
 
 | Param          | Description                                   |
 | -------------- | --------------------------------------------- |

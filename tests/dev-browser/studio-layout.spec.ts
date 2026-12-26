@@ -22,14 +22,75 @@ test("desktop studio gives the working preview the first screen", async ({
   ).not.toBeVisible();
 });
 
+test("desktop editing tabs and file actions fit in a single toolbar row", async ({
+  page,
+}) => {
+  for (const width of [1440, 1360, 1280, 1024]) {
+    await test.step(`${width} px viewport`, async () => {
+      await page.setViewportSize({ width, height: 960 });
+      await page.goto("/lab/?template=business");
+      const tabs = page.getByRole("navigation", {
+        name: "Configuration groups",
+      });
+      const files = page.getByRole("group", {
+        name: "Design and file actions",
+      });
+      await expect(tabs.getByRole("button")).toHaveCount(5);
+      await expect(files.getByRole("button")).toHaveCount(2);
+      const toolbar = page.locator(".inspector-navigation");
+      const buttons = await toolbar.getByRole("button").evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const box = node.getBoundingClientRect();
+          return {
+            center: box.y + box.height / 2,
+            left: box.left,
+            right: box.right,
+          };
+        }),
+      );
+      expect(buttons).toHaveLength(8);
+      expect(
+        Math.max(...buttons.map((button) => button.center)) -
+          Math.min(...buttons.map((button) => button.center)),
+      ).toBeLessThan(2);
+      expect(buttons[4].right).toBeLessThan(buttons[5].left);
+      expect(buttons.at(-1)!.right).toBeLessThan(width);
+      expect(
+        await toolbar.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+    });
+  }
+});
+
 test("phone studio shows the sample before scrolling and restores settings focus", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/lab/?template=business");
+  let releasePreview!: () => void;
+  const previewCanLoad = new Promise<void>((resolve) => {
+    releasePreview = resolve;
+  });
+  await page.route("**/studio-preview/", async (route) => {
+    await previewCanLoad;
+    await route.continue();
+  });
+  await page.goto("/lab/?template=business", { waitUntil: "domcontentloaded" });
   const iframe = page.locator('iframe[title="Website design preview"]');
+  await expect(
+    page.getByText("Opening preview…", { exact: true }),
+  ).toBeVisible();
+  const openingTop = await iframe.evaluate(
+    (node) => node.getBoundingClientRect().top,
+  );
+  releasePreview();
+  expect(openingTop).toBeLessThan(360);
+  await expect(
+    page
+      .frameLocator('iframe[title="Website design preview"]')
+      .getByRole("heading", { level: 1 }),
+  ).toBeVisible();
   await expect(iframe).toBeVisible();
-  expect((await iframe.boundingBox())!.y).toBeLessThan(360);
+  expect((await iframe.boundingBox())!.y).toBeCloseTo(openingTop, 0);
   const opener = page.getByRole("button", {
     name: "Open settings",
     exact: true,
@@ -42,6 +103,55 @@ test("phone studio shows the sample before scrolling and restores settings focus
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+});
+
+test("phone preview selectors fit their labels above the preview actions", async ({
+  page,
+}) => {
+  for (const width of [390, 320]) {
+    await test.step(`${width} px viewport`, async () => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/lab/?template=business");
+      const sample = page.getByLabel("Sample page", { exact: true });
+      const device = page.getByLabel("Device", { exact: true });
+      const settings = page.getByRole("button", { name: "Open settings" });
+      const fullscreen = page.getByRole("button", {
+        name: "Fullscreen preview",
+      });
+      await expect(device).toBeVisible();
+      const [pageBox, deviceBox, settingsBox, fullscreenBox] =
+        await Promise.all([
+          sample.boundingBox(),
+          device.boundingBox(),
+          settings.boundingBox(),
+          fullscreen.boundingBox(),
+        ]);
+      expect(Math.abs(pageBox!.y - deviceBox!.y)).toBeLessThan(3);
+      expect(settingsBox!.y).toBeGreaterThan(deviceBox!.y + deviceBox!.height);
+      expect(Math.abs(settingsBox!.y - fullscreenBox!.y)).toBeLessThan(3);
+
+      await device.selectOption("desktop");
+      const textFits = await device.evaluate((element) => {
+        const select = element as HTMLSelectElement;
+        const style = getComputedStyle(select);
+        const context = document.createElement("canvas").getContext("2d")!;
+        context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const textWidth = context.measureText(
+          select.selectedOptions[0].text,
+        ).width;
+        const available =
+          select.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight);
+        return available >= textWidth;
+      });
+      expect(textFits).toBe(true);
+      const toolbar = page.locator(".studio-toolbar");
+      expect(
+        await toolbar.evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+    });
+  }
 });
 
 test("business hero pairs its content and artwork before full width services", async ({

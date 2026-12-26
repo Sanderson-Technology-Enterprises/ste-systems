@@ -23,7 +23,7 @@ test("preview download works without secure-context UUID support", async ({
   });
   await page.goto("/lab/?template=business");
   await page
-    .getByRole("button", { name: "Review and save", exact: true })
+    .getByRole("button", { name: "Save and export", exact: true })
     .click();
   const downloaded = page.waitForEvent("download", { timeout: 30000 });
   await page
@@ -45,7 +45,7 @@ test("visual links offer manual copying when the LAN clipboard API is unavailabl
   });
   await page.goto("/lab/?template=business");
   await page
-    .getByRole("button", { name: "Review and save", exact: true })
+    .getByRole("button", { name: "Save and export", exact: true })
     .click();
   await page
     .getByRole("button", { name: "Copy visual link", exact: true })

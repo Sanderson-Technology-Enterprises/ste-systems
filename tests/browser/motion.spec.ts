@@ -3,11 +3,10 @@ import { test, expect } from "@playwright/test";
 test("motion Lab plays real frames, preserves controls, and honors reduced motion", async ({
   page,
 }) => {
-  await page.goto("./lab/#motion");
-  await expect(page.getByRole("button", { name: "Effects" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await page.goto("./lab/?template=business#motion");
+  await expect(
+    page.getByRole("button", { name: "Motion", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByText(/Advanced animation/).click();
   await expect(
     page.getByLabel("Entrance effect").locator("option"),
@@ -15,10 +14,12 @@ test("motion Lab plays real frames, preserves controls, and honors reduced motio
   await page.getByLabel("Entrance effect").selectOption("slide");
   await page.getByLabel("Direction").selectOption("right");
   await page.getByLabel("Duration (ms)").fill("1200");
-  await page.getByRole("button", { name: "in", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Play entrance", exact: true })
+    .click();
   const shell = page
     .frameLocator("iframe.studio-preview-frame")
-    .locator("[data-preview-motion]");
+    .locator('[data-preview-target="headline"]');
   await expect(shell).toHaveAttribute("data-ms-phase", "in");
   const frames = await shell.evaluate(async (element) => {
     const samples: string[] = [];
@@ -29,16 +30,24 @@ test("motion Lab plays real frames, preserves controls, and honors reduced motio
     return samples;
   });
   expect(new Set(frames).size).toBeGreaterThan(1);
-  await page.getByRole("button", { name: "out", exact: true }).click();
-  await expect(shell).toHaveAttribute("data-ms-exited", "true");
-  await expect(
-    page.getByRole("button", { name: "Fullscreen preview" }),
-  ).toBeFocused();
-  await page.getByRole("button", { name: "restore", exact: true }).click();
+  const animation = page.getByLabel("Animation to preview", { exact: true });
+  await animation.selectOption("motionExit");
+  const exit = page.getByRole("button", { name: "Play exit", exact: true });
+  await exit.click();
+  await expect(shell).toHaveAttribute("data-ms-phase", "out");
+  await expect(page.getByText("Exit finished.", { exact: true })).toBeVisible();
+  await expect(exit).toBeFocused();
   await expect(shell).not.toHaveAttribute("data-ms-exited", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByRole("button", { name: "in", exact: true }).click();
-  await expect(page.locator(".studio-notice")).toContainText("skipped");
+  await animation.selectOption("motionEntrance");
+  await page
+    .getByRole("button", { name: "Play entrance", exact: true })
+    .click();
+  await expect(
+    page.getByText("Reduced motion is on. The preview remains still.", {
+      exact: true,
+    }),
+  ).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > innerWidth,
   );
@@ -48,7 +57,7 @@ test("motion Lab plays real frames, preserves controls, and honors reduced motio
 test("motion surfaces retain three distinct depths and all presets remain playable", async ({
   page,
 }) => {
-  await page.goto("./lab/#motion");
+  await page.goto("./lab/?template=business#motion");
   await page.getByText(/Advanced animation/).click();
   const frame = page.frameLocator("iframe.studio-preview-frame");
   const shadows = await frame
@@ -66,19 +75,58 @@ test("motion surfaces retain three distinct depths and all presets remain playab
       options.map((option) => (option as HTMLOptionElement).value),
     );
   expect(presets).toHaveLength(17);
+  const animation = page.getByLabel("Animation to preview", { exact: true });
+  const headline = frame.locator('[data-preview-target="headline"]');
   for (const preset of presets) {
-    await page.getByLabel("Entrance effect").selectOption(preset);
-    await page.getByRole("button", { name: "in", exact: true }).click();
-    await expect(frame.locator("[data-preview-motion]")).toHaveAttribute(
-      "data-ms-preset",
-      preset,
-    );
-    await expect(page.locator(".studio-notice")).toContainText("finished");
+    for (const phase of ["in", "out"] as const) {
+      const entrance = phase === "in";
+      await page
+        .getByLabel(entrance ? "Entrance effect" : "Exit effect")
+        .selectOption(preset);
+      await animation.selectOption(entrance ? "motionEntrance" : "motionExit");
+      await headline.evaluate((node) => {
+        node.removeAttribute("data-test-played-preset");
+        node.addEventListener(
+          "animationstart",
+          () => {
+            node.setAttribute(
+              "data-test-played-preset",
+              node.getAttribute("data-ms-preset") +
+                ":" +
+                node.getAttribute("data-ms-phase"),
+            );
+          },
+          { once: true },
+        );
+      });
+      await page
+        .getByRole("button", {
+          name: entrance ? "Play entrance" : "Play exit",
+          exact: true,
+        })
+        .click();
+      await expect(headline).toHaveAttribute(
+        "data-test-played-preset",
+        preset + ":" + phase,
+      );
+      await expect(
+        page.getByText(entrance ? "Entrance finished." : "Exit finished.", {
+          exact: true,
+        }),
+      ).toBeVisible();
+    }
   }
-  await page.getByRole("button", { name: "stagger", exact: true }).click();
-  await expect(page.locator(".studio-notice")).toContainText("finished");
-  await page.getByRole("button", { name: "cancel", exact: true }).click();
-  await expect(page.locator(".studio-notice")).toContainText("cancelled");
+  await animation.selectOption("motionStagger");
+  await page.getByRole("button", { name: "Play stagger", exact: true }).click();
+  await expect(
+    page.getByText("Stagger finished.", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Stop and reset", exact: true })
+    .click();
+  await expect(
+    page.getByText("Preview restored.", { exact: true }),
+  ).toBeVisible();
   await page.goto("./components/#atlas-motion");
   await expect(
     page.getByRole("tab", { name: "Motion Style CSS", exact: true }),

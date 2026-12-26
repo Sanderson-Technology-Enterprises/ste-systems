@@ -6,8 +6,15 @@ async function group(page: Page, name: string) {
     name: "Open settings",
     exact: true,
   });
-  if (await opener.isVisible()) await opener.click();
-  await page.getByRole("button", { name, exact: true }).last().click();
+  if (await opener.isVisible()) {
+    if ((await opener.getAttribute("aria-expanded")) !== "true")
+      await opener.click();
+    await page
+      .getByLabel("Settings section", { exact: true })
+      .selectOption(name);
+  } else {
+    await page.getByRole("button", { name, exact: true }).last().click();
+  }
 }
 
 test("studio preserves complete selections after reload and portable fresh-context import", async ({
@@ -18,14 +25,14 @@ test("studio preserves complete selections after reload and portable fresh-conte
   await expect(page.getByText("Saved locally", { exact: true })).toBeVisible();
   await group(page, "Page layout");
   await page.getByLabel("Content width", { exact: true }).selectOption("wide");
-  await group(page, "Effects");
+  await group(page, "Motion");
   await page.getByRole("button", { name: "Expressive", exact: true }).click();
   await page.reload();
   await group(page, "Page layout");
   await expect(page.getByLabel("Content width", { exact: true })).toHaveValue(
     "wide",
   );
-  await group(page, "Review and save");
+  await group(page, "Save and export");
   const downloadPromise = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download design file", exact: true })
@@ -49,7 +56,7 @@ test("client scenarios provide real local sample outcomes", async ({
   page,
 }) => {
   await page.goto("lab/?template=storefront");
-  await group(page, "Preview");
+  await group(page, "Content");
   if (
     await page
       .getByRole("button", { name: "Show preview", exact: true })
@@ -134,7 +141,7 @@ test("business inquiry and booking request show validation and honest sample con
   );
 
   /** The Marketing starter confirms the inquiry inline. Continue with the separate booking sample. */
-  await group(page, "Preview");
+  await group(page, "Content");
   await page
     .getByText("More examples and advanced previews", { exact: true })
     .click();
@@ -155,7 +162,7 @@ test("portal search and detail stay local and never imply approval", async ({
   page,
 }) => {
   await page.goto("lab/?template=business");
-  await group(page, "Preview");
+  await group(page, "Content");
   await page
     .getByText("More examples and advanced previews", { exact: true })
     .click();
@@ -176,9 +183,9 @@ test("invalid files preserve the draft and visual links omit private project con
   browser,
 }) => {
   await page.goto("lab/?template=business");
-  await group(page, "Preview");
+  await group(page, "Content");
   await page.getByLabel("Business name").fill("Private Example Co");
-  await group(page, "Review and save");
+  await group(page, "Save and export");
   await page.getByLabel("What you like").fill("Private consultation note");
   await page.getByLabel("Open design file").setInputFiles({
     name: "invalid.ste-design.json",
@@ -186,18 +193,18 @@ test("invalid files preserve the draft and visual links omit private project con
     buffer: Buffer.from('{"schemaVersion":99}'),
   });
   await expect(page.getByText(/working design is unchanged/)).toBeVisible();
-  await group(page, "Preview");
+  await group(page, "Content");
   await expect(page.getByLabel("Business name")).toHaveValue(
     "Private Example Co",
   );
-  await group(page, "Review and save");
+  await group(page, "Save and export");
   await page.getByRole("button", { name: "Copy visual link" }).click();
   const link = await page.getByLabel("Visual link").inputValue();
   expect(link).not.toContain("Private");
   const context = await browser.newContext();
   const fresh = await context.newPage();
   await fresh.goto(link);
-  await group(fresh, "Preview");
+  await group(fresh, "Content");
   await expect(fresh.getByLabel("Business name")).toHaveValue("");
   await context.close();
 });
@@ -206,7 +213,33 @@ test("preview capture and printable brief refer to one revision", async ({
   page,
 }) => {
   await page.goto("lab/?template=business");
-  await group(page, "Review and save");
+  await group(page, "Content");
+  const preview = page.frameLocator('iframe[title="Website design preview"]');
+  const headline = preview.getByRole("heading", { level: 1 });
+  const original = await headline.textContent();
+  const edited = "A headline ready for the brief";
+  const input = page.getByLabel("Headline", { exact: true });
+  await input.fill(edited);
+  await input.press("Enter");
+  await page
+    .getByRole("group", { name: "Last edit" })
+    .getByRole("button", { name: "Before" })
+    .click();
+  await expect(headline).toHaveText(original!);
+  const documentBody = preview.locator("body");
+  await documentBody.evaluate((body) => {
+    window.addEventListener("message", (event) => {
+      if (
+        event.source === window.parent &&
+        event.data?.kind === "render" &&
+        event.data.interactive !== true
+      ) {
+        body.dataset.capturedHeadline = event.data.model.copy.headline;
+      }
+    });
+  });
+
+  await group(page, "Save and export");
   await page.evaluate(() => {
     window.print = () => {
       document.body.dataset.printCalled = "true";
@@ -231,6 +264,8 @@ test("preview capture and printable brief refer to one revision", async ({
     "src",
     /^data:image\/png/,
   );
+  await expect(documentBody).toHaveAttribute("data-captured-headline", edited);
+  await expect(headline).toHaveText(original!);
   await expect(page.locator(".studio-brief pre")).toContainText(
     `"revision": ${revision}`,
   );
@@ -255,9 +290,8 @@ test("mobile settings return focus to preview and keep the design state", async 
   await page.goto("lab/?template=business");
   await page.getByRole("button", { name: "Open settings" }).click();
   await page
-    .getByRole("button", { name: "Page layout", exact: true })
-    .last()
-    .click();
+    .getByLabel("Settings section", { exact: true })
+    .selectOption("Page layout");
   await page.getByLabel("Content width", { exact: true }).selectOption("wide");
   await page.getByRole("button", { name: "Show preview" }).click();
   await expect(
@@ -290,14 +324,14 @@ test("storage write failure keeps the working design and portable download", asy
   });
   await page.goto("lab/?template=business");
   await expect(page.getByText(/Not saved locally/)).toBeVisible();
-  await group(page, "Preview");
+  await group(page, "Content");
   await page.getByLabel("Business name").fill("Working in memory");
-  await group(page, "Review and save");
+  await group(page, "Save and export");
   const promise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download design file" }).click();
   const file = await promise;
   expect(file.suggestedFilename()).toMatch(/\.ste-design\.json$/);
-  await group(page, "Preview");
+  await group(page, "Content");
   await expect(page.getByLabel("Business name")).toHaveValue(
     "Working in memory",
   );
@@ -329,7 +363,7 @@ test("random motion discovery saves a fixed effect and advanced timing survives 
   page,
 }) => {
   await page.goto("lab/?template=business");
-  await group(page, "Effects");
+  await group(page, "Motion");
   await page.getByRole("button", { name: "Surprise me" }).click();
   await page.getByText(/Advanced animation/).click();
   const selected = await page.getByLabel("Entrance effect").inputValue();
@@ -337,7 +371,7 @@ test("random motion discovery saves a fixed effect and advanced timing survives 
   await page.getByLabel("Delay (ms)").fill("125");
   await page.getByLabel("Delay (ms)").blur();
   await page.reload();
-  await group(page, "Effects");
+  await group(page, "Motion");
   await page.getByText(/Advanced animation/).click();
   await expect(page.getByLabel("Entrance effect")).toHaveValue(selected);
   await expect(page.getByLabel("Delay (ms)")).toHaveValue("125");

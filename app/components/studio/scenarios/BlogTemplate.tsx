@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCollection } from "./TemplateCollection";
+
 import { useState } from "react";
 import {
   Badge,
@@ -46,7 +48,11 @@ const STORIES = [
 ] as const;
 
 /** Editorial story discovery and long-form reading share the selected visual system. */
-export function BlogTemplate({ model, navigate }: ScenarioProps) {
+export function BlogTemplate({
+  model,
+  navigate,
+  paletteSample,
+}: ScenarioProps) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
   const [selected, setSelected] = useState("space");
@@ -87,6 +93,7 @@ export function BlogTemplate({ model, navigate }: ScenarioProps) {
     <ScenarioScaffold
       model={model}
       navigate={navigate}
+      paletteSample={paletteSample}
       brand="The Considered Journal"
       navigation={[{ screen: "index", label: "Stories" }]}
       aside={aside}
@@ -137,10 +144,22 @@ export function BlogTemplate({ model, navigate }: ScenarioProps) {
       ) : (
         <Layout.Stack gap={5}>
           <Badge>Design · Work · Everyday ideas</Badge>
-          <h1>{model.copy.headline}</h1>
+          <div data-preview-target="headline">
+            <h1>{model.copy.headline}</h1>
+          </div>
           <p>
             Stories for people who care about how things work and how they feel.
           </p>
+          <Button
+            data-preview-target="action"
+            onClick={() =>
+              document
+                .querySelector('[data-preview-target="list"]')
+                ?.scrollIntoView({ block: "start" })
+            }
+          >
+            {model.copy.action || "Explore the stories"}
+          </Button>
           <Layout.Cluster gap={3}>
             <Form.Input
               className="interactive-surface"
@@ -160,30 +179,35 @@ export function BlogTemplate({ model, navigate }: ScenarioProps) {
               ))}
             </Form.Select>
           </Layout.Cluster>
-          {visible.map((item, index) => (
-            <article key={item.id} data-motion-item>
-              <Card
-                interactive
-                spacing="comfortable"
-                surfaceLevel={scenarioLevel(
-                  model,
-                  ((index % 3) + 1) as 1 | 2 | 3,
-                )}
-              >
-                <Layout.Stack gap={3}>
-                  <ScenarioIcon model={model} name={item.icon} size="3rem" />
-                  <Badge>
-                    {item.category} · {item.time}
-                  </Badge>
-                  <h2>{item.title}</h2>
-                  <p>{item.intro}</p>
-                  <Button variant="secondary" onClick={() => open(item.id)}>
-                    Read {item.title}
-                  </Button>
-                </Layout.Stack>
-              </Card>
-            </article>
-          ))}
+          <TemplateCollection
+            label="Story collection"
+            configuration={model.design.primitive}
+          >
+            {visible.map((item, index) => (
+              <article key={item.id}>
+                <Card
+                  interactive
+                  spacing="comfortable"
+                  surfaceLevel={scenarioLevel(
+                    model,
+                    ((index % 3) + 1) as 1 | 2 | 3,
+                  )}
+                >
+                  <Layout.Stack gap={3}>
+                    <ScenarioIcon model={model} name={item.icon} size="3rem" />
+                    <Badge>
+                      {item.category} · {item.time}
+                    </Badge>
+                    <h2>{item.title}</h2>
+                    <p>{item.intro}</p>
+                    <Button variant="secondary" onClick={() => open(item.id)}>
+                      Read {item.title}
+                    </Button>
+                  </Layout.Stack>
+                </Card>
+              </article>
+            ))}
+          </TemplateCollection>
           {!visible.length && (
             <p>No stories match. Try another search or category.</p>
           )}

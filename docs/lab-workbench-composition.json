@@ -60,13 +60,14 @@
   "layout": [
     {
       "need": "One persistent inspector and preview with all selectable client configurations",
-      "hook": "Public Layout.Sidebar/SidebarItem, Layout.Wrapper/Recipe, all 22 primitive adapters and Drawer",
+      "hook": "Public Layout.Sidebar and SidebarItem on desktop, stacked inspector on compact screens, Layout.Wrapper and Recipe, and 22 public primitive adapters",
       "evidence": [
         "app/components/WorkbenchInspector.tsx",
         "app/components/LabWorkbench.tsx",
-        "app/components/labs/LayoutExplorer.tsx"
+        "app/components/studio/scenarios/TemplateCollection.tsx",
+        "tests/dev-browser/preview-feedback.spec.ts"
       ],
-      "check": "Focused real pointer/touch resize, snap, restore, cancellation, maximum width, mobile Drawer and catalog tests passed."
+      "check": "Inspect rendered geometry, compact settings access, highlight position, and keyboard focus after a committed edit."
     },
     {
       "need": "Aligned viewport workbench and readable application recipes",
@@ -106,7 +107,7 @@
     },
     {
       "need": "Six distinct client website starters and an early template chooser",
-      "hook": "STE React 2.5.0 Card with interactive opt-in, Table, Metric, Meter, Form, Tabs, Modal, themed Icon and Layout; existing Drawer retained",
+      "hook": "STE React Card with interactive opt-in, Table, Metric, Meter, Form, Tabs, Modal, themed Icon and Layout",
       "evidence": [
         "app/components/studio/scenarios/",
         "tests/dev-browser/website-flows.spec.ts",
@@ -140,11 +141,11 @@
     "respectReducedMotion": true,
     "decisions": [
       {
-        "target": "Configuration preview",
-        "trigger": "Client theme/style/mode or geometry edits",
-        "owner": "useConfigurationMotion with public motion controllers",
-        "effect": "Immediate by default; animateConfigurationChanges opt-in retains random/fixed phases and latest-request cancellation",
-        "check": "Immediate updates, opt-in phases, reduced motion, rapid changes and manual interruption passed focused cases."
+        "target": "Website sample headline, items, or full preview",
+        "trigger": "Explicit playback or opt-in configuration changes",
+        "owner": "StudioPreviewClient with public Motion Style CSS enter, exit, stagger, and cancel functions",
+        "effect": "Play previews real animation in the template. A temporary display mode demonstrates a design change and restores the saved mode afterward.",
+        "check": "Inspect animation-start events, computed timing, reduced motion, latest-edit cancellation, and focus."
       },
       {
         "target": "Modal and tooltip",
@@ -164,7 +165,7 @@
   },
   "localCss": {
     "beforeBytes": 29438,
-    "afterBytes": 55616,
+    "afterBytes": 63350,
     "unapproved": 0,
     "exceptions": [
       {
@@ -1754,5 +1755,21 @@
     "provenance": "Only validated public source/service context survives shared/legacy URL cleanup",
     "contrast": "Default blue link reproduced at 2.01:1; themed composition passes focused axe color-contrast check",
     "browser": "Desktop/phone chooser and keyboard return; shared-direction restore/reload; root and Pages exports"
+  },
+  "studioPreviewFeedback": {
+    "targetMapping": "app/lib/studio-controls.ts",
+    "rendering": "The active same-origin sample applies the design through public library components. A render request identifies the committed setting, temporary sample page, and real affected region.",
+    "localPresentation": "app/styles/studio.css owns the preview outline, toolbar slots, sample sizing, feedback placement, and scaled wide comparison. A desktop minimum protects the sample's responsive layout as review controls appear. The installed STE USK React buttons provide their own sizing, paint, and Interactive Surface states.",
+    "motionPlayback": "The bar above the sample keeps manual Motion Style CSS playback reachable. Expanded Stagger fits the existing sample collection into the available phone viewport and restores focus to the last motion setting on return.",
+    "phoneEditing": "The phone editor reserves sample height independently of guide and edit feedback. A completed guide step clears its tip and the highlighted field stays visible in its own settings pane. Loading and retry stay inside the sample area.",
+    "widthComparison": "The live 2048 px sample shows both content widths. Its pinned toolbar identifies the wide view and keeps Return to selected device available through scrolling, Before and After, and later edits. Returning restores the saved viewport and focuses its control.",
+    "lastEdit": "Before and After use the same page and device. Revert this edit joins Undo and Redo in an in-session history of ten visual edits. Applying a history step preserves unrelated project details. Exports use the working design.",
+    "renderedReview": "Gnomie Browser Commander confirmed the guided headline kept focus and a visible outline in a 390 by 844 editor. At 360 by 740, the wide return stayed visible after Before and After and a display mode edit. Returning restored the phone sample and focused Device. Focused browser tests also cover wrapper width, edit history, and recovery after a failed load.",
+    "ownershipAudit": "docs/lab-workbench-audit.json covers 77 authored sources with zero unapproved overrides, unresolved reviews, or stale reviews. Git attributes keep the audited sources in LF format for stable review offsets and byte counts.",
+    "verification": [
+      "tests/dev-browser/preview-feedback.spec.ts",
+      "tests/browser/design-studio.spec.ts",
+      "tests/browser/motion.spec.ts"
+    ]
   }
 }

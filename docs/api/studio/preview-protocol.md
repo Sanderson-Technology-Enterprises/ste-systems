@@ -8,6 +8,18 @@
 <dt><a href="#previewModel">previewModel()</a></dt>
 <dd><p>Derives identical rendering inputs for live previews, comparisons, and captures.</p>
 </dd>
+<dt><a href="#sameValue">sameValue()</a></dt>
+<dd><p>Compare portable values, including arrays of design preferences.</p>
+</dd>
+<dt><a href="#applyFields">applyFields()</a></dt>
+<dd><p>Apply changed fields whose working values still match the source snapshot.</p>
+</dd>
+<dt><a href="#applyPalettes">applyPalettes()</a></dt>
+<dd><p>Apply the affected colors while preserving palette names edited afterward.</p>
+</dd>
+<dt><a href="#applyPreviewEdit">applyPreviewEdit()</a></dt>
+<dd><p>Apply a visual edit in either direction while retaining unrelated working values.</p>
+</dd>
 <dt><a href="#validatePreviewModel">validatePreviewModel()</a></dt>
 <dd><p>Validates frame input with the same catalog contract used by portable documents.</p>
 </dd>
@@ -24,6 +36,34 @@
 ## previewModel()
 
 Derives identical rendering inputs for live previews, comparisons, and captures.
+
+**Kind**: global function
+<a name="sameValue"></a>
+
+## sameValue()
+
+Compare portable values, including arrays of design preferences.
+
+**Kind**: global function
+<a name="applyFields"></a>
+
+## applyFields()
+
+Apply changed fields whose working values still match the source snapshot.
+
+**Kind**: global function
+<a name="applyPalettes"></a>
+
+## applyPalettes()
+
+Apply the affected colors while preserving palette names edited afterward.
+
+**Kind**: global function
+<a name="applyPreviewEdit"></a>
+
+## applyPreviewEdit()
+
+Apply a visual edit in either direction while retaining unrelated working values.
 
 **Kind**: global function
 <a name="validatePreviewModel"></a>

@@ -16,11 +16,13 @@ import {
 } from "@sanderson-technology-enterprises/ste-usk-react";
 import { SCENARIOS } from "../../../data/studio-scenarios";
 import { recipeAreas } from "../../../lib/playground-options";
+import type { TemplateLandmark } from "../../../lib/studio-controls";
 import type { PreviewRenderModel } from "../../../lib/preview-protocol";
 
 export interface ScenarioProps {
   model: PreviewRenderModel;
   navigate: (screen: string) => void;
+  paletteSample?: ReactNode;
 }
 
 /** Maps public elevation preferences into domain panels without owning their paint. */
@@ -78,14 +80,17 @@ export function ScenarioScaffold({
   aside,
   after,
   navigation,
+  navigationAction,
   brand,
   notice,
   error,
+  paletteSample,
 }: ScenarioProps & {
   children: ReactNode;
   aside?: ReactNode;
   after?: ReactNode;
-  navigation: readonly { screen: string; label: string }[];
+  navigation: readonly { screen: string; label: string; primary?: boolean }[];
+  navigationAction?: ReactNode;
   brand?: string;
   notice?: string;
   error?: string;
@@ -93,7 +98,8 @@ export function ScenarioScaffold({
   const scenario = SCENARIOS.find(
     (item) => item.id === model.preview.scenario,
   )!;
-  const areas = recipeAreas(model.design.configuration.recipe ?? "split-hero");
+  const recipe = model.design.configuration.recipe ?? "split-hero";
+  const areas = recipeAreas(recipe);
   const main = useRef<HTMLElement>(null);
   const previousScreen = useRef(model.preview.screen);
   useEffect(() => {
@@ -101,72 +107,97 @@ export function ScenarioScaffold({
       main.current?.focus({ preventScroll: true });
     previousScreen.current = model.preview.screen;
   }, [model.preview.screen]);
-  const header = (
-    <Layout.Header>
-      <Layout.Cluster gap={3} className="ly-justify-between">
-        <strong className="studio-sample-brand">
-          <ScenarioIcon model={model} name={scenario.icon} />{" "}
-          {model.copy.name || brand || "Your business"}
-        </strong>
-        <Badge>{scenario.label}</Badge>
-      </Layout.Cluster>
-    </Layout.Header>
-  );
+  const structure = model.design.primitive;
+  const landmark = (part: TemplateLandmark) =>
+    structure.primitive === part
+      ? {
+          "data-preview-target": "primitive",
+          "data-template-primitive": part,
+          "data-structural-preview": "",
+          padding: structure.padding,
+        }
+      : {};
+  const Page = structure.primitive === "page" ? Layout.Page : "div";
+  const Main = structure.primitive === "main" ? Layout.Main : "main";
+  const FooterContent =
+    structure.primitive === "footer" ? Layout.Stack : Layout.Cluster;
+  const NavigationItems =
+    recipe === "app-shell" ? Layout.Stack : Layout.Cluster;
   const nav = (
     <nav aria-label={`${scenario.label} sample navigation`}>
-      <Layout.Cluster gap={2}>
+      <NavigationItems gap={2}>
         {navigation.map((item) => (
           <Button
             key={item.screen}
-            variant={model.preview.screen === item.screen ? "primary" : "ghost"}
+            variant={
+              item.primary || model.preview.screen === item.screen
+                ? "primary"
+                : "ghost"
+            }
+            data-preview-target={item.primary ? "action" : undefined}
             aria-pressed={model.preview.screen === item.screen}
             onClick={() => navigate(item.screen)}
           >
             {item.label}
           </Button>
         ))}
-      </Layout.Cluster>
+        {navigationAction}
+      </NavigationItems>
     </nav>
   );
-  const footer = (
-    <Layout.Footer>
+  const header = (
+    <Layout.Header {...landmark("header")}>
       <Layout.Cluster gap={3} className="ly-justify-between">
+        <strong className="studio-sample-brand" data-preview-target="brand">
+          <span data-preview-target="icon">
+            <ScenarioIcon model={model} name={scenario.icon} />
+          </span>{" "}
+          {model.copy.name || brand || "Your business"}
+        </strong>
+        <Badge>{scenario.label}</Badge>
+      </Layout.Cluster>
+      {structure.primitive === "header" && nav}
+    </Layout.Header>
+  );
+  const footer = (
+    <Layout.Footer {...landmark("footer")}>
+      <FooterContent gap={3} className="ly-justify-between">
         <span>
           © {model.copy.name || brand || "Your business"} · Sample website
         </span>
         <span>
           <ScenarioIcon model={model} name="mail" /> hello@example.com
         </span>
-      </Layout.Cluster>
+      </FooterContent>
     </Layout.Footer>
   );
+  const body = (
+    <Main ref={main} tabIndex={-1} data-template-main {...landmark("main")}>
+      {children}
+    </Main>
+  );
   return (
-    <div className="studio-scenario" data-template={scenario.id}>
-      <Layout.Stack gap={5}>
+    <Page
+      className="studio-scenario"
+      data-template={scenario.id}
+      {...landmark("page")}
+    >
+      <Layout.Stack>
         <Badge>Interactive sample · local data only</Badge>
         {!areas.header && header}
-        {!areas.navigation && nav}
-        <Layout.Recipe
-          recipe={model.design.configuration.recipe ?? "split-hero"}
-          gap={5}
-        >
+        {!areas.navigation && structure.primitive !== "header" && nav}
+        <Layout.Recipe data-preview-target="layout" recipe={recipe}>
           {areas.header && (
             <Layout.Area area={areas.header}>{header}</Layout.Area>
           )}
-          {areas.navigation && (
+          {areas.navigation && structure.primitive !== "header" && (
             <Layout.Area area={areas.navigation}>{nav}</Layout.Area>
           )}
           {areas.main ? (
-            <Layout.Area area={areas.main}>
-              <main ref={main} tabIndex={-1} data-template-main>
-                {children}
-              </main>
-            </Layout.Area>
+            <Layout.Area area={areas.main}>{body}</Layout.Area>
           ) : (
-            <Layout.Item>
-              <main ref={main} tabIndex={-1} data-template-main>
-                {children}
-              </main>
+            <Layout.Item span={recipe === "gallery" ? "full" : undefined}>
+              {body}
             </Layout.Item>
           )}
           {aside &&
@@ -184,12 +215,13 @@ export function ScenarioScaffold({
           )}
         </Layout.Recipe>
         {after}
+        {paletteSample}
         {error && <p role="alert">{error}</p>}
         <p role="status" aria-live="polite">
           {notice || "Sample actions stay inside this preview."}
         </p>
         {!areas.footer && footer}
       </Layout.Stack>
-    </div>
+    </Page>
   );
 }

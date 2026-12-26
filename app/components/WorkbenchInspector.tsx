@@ -11,7 +11,7 @@ import {
 } from "react";
 import {
   Button,
-  Drawer,
+  Form,
   InterfaceRoot,
   Icon,
   Layout,
@@ -31,8 +31,12 @@ import { withBasePath } from "../lib/site";
 /** The inspector supplies editor layout only; its contents share the workbench state. */
 interface WorkbenchInspectorProps {
   controls: (group: InspectorGroup) => ReactNode;
-  children: ReactNode;
-  mobileAction?: ReactNode;
+  children: (
+    mobileSettings: ReactNode,
+    activeGroup: InspectorGroup,
+  ) => ReactNode;
+  guidedPanel?: { group: InspectorGroup; field: string; sequence: number };
+  expandedPlayback?: boolean;
 }
 
 /**
@@ -40,12 +44,13 @@ interface WorkbenchInspectorProps {
  * Keep scrolled preview controls below the measured editor header.
  * Pointer gestures never write client configuration or invoke lifecycle animation.
  * @param props Grouped controls and the persistent live preview subtree.
- * @returns A keyboard-accessible split workbench with a mobile drawer fallback.
+ * @returns A keyboard-accessible split workbench with a stacked mobile workspace.
  */
 export function WorkbenchInspector({
   controls,
   children,
-  mobileAction,
+  guidedPanel,
+  expandedPlayback = false,
 }: WorkbenchInspectorProps) {
   const [preferences, setPreferences] = useState<InspectorPreferences>({
     ...DEFAULT_INSPECTOR,
@@ -53,7 +58,8 @@ export function WorkbenchInspector({
   const current = useRef(preferences);
   const [available, setAvailable] = useState(1200);
   const [mobile, setMobile] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const guidedFocus = useRef(0);
   const container = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const drag = useRef<{
@@ -96,7 +102,7 @@ export function WorkbenchInspector({
         height
       )
         scrollRoot?.style.setProperty("--workbench-header-height", height);
-      if (!media.matches) setDrawerOpen(false);
+      if (!media.matches) setMobileOpen(false);
     };
     const frame = requestAnimationFrame(() => {
       let stored: string | null = null;
@@ -134,13 +140,13 @@ export function WorkbenchInspector({
       const group: Record<string, InspectorGroup> = {
         "#layouts": "Page layout",
         "#ui-native": "Style and colors",
-        "#interactions": "Effects",
-        "#motion": "Effects",
+        "#interactions": "Interactions",
+        "#motion": "Motion",
       };
       const selected = group[location.hash];
       if (selected) {
         commit({ ...current.current, group: selected, open: true });
-        if (matchMedia("(max-width: 1023px)").matches) setDrawerOpen(true);
+        if (matchMedia("(max-width: 1023px)").matches) setMobileOpen(true);
         container.current?.scrollIntoView({ block: "start" });
       }
     };
@@ -152,6 +158,57 @@ export function WorkbenchInspector({
     };
   }, [commit]);
 
+  /** Open the selected guide step while keeping the template mounted. */
+  useEffect(() => {
+    if (!guidedPanel) return;
+    const frame = requestAnimationFrame(() => {
+      commit({ ...current.current, group: guidedPanel.group, open: true });
+      if (matchMedia("(max-width: 1023px)").matches) {
+        setMobileOpen(true);
+        container.current?.scrollIntoView({
+          block: "start",
+          behavior: "instant",
+        });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [commit, guidedPanel]);
+
+  /** Reveal the guide's field without moving the phone sample out of view. */
+  useEffect(() => {
+    if (
+      !guidedPanel ||
+      guidedFocus.current === guidedPanel.sequence ||
+      preferences.group !== guidedPanel.group ||
+      (mobile ? !mobileOpen : !preferences.open)
+    )
+      return;
+    const field = container.current?.querySelector<HTMLElement>(
+      "#" + guidedPanel.field,
+    );
+    if (!field) return;
+    guidedFocus.current = guidedPanel.sequence;
+    field.focus({ preventScroll: true });
+    if (!mobile) {
+      field.scrollIntoView({ block: "nearest", behavior: "instant" });
+      return;
+    }
+    const scroll = field.closest<HTMLElement>("[data-inspector-scroll]");
+    if (!scroll) return;
+    const pane = scroll.getBoundingClientRect();
+    const target = field.getBoundingClientRect();
+    const visibleCenter = (pane.top + Math.min(pane.bottom, innerHeight)) / 2;
+    scroll.scrollBy({
+      top: target.top + target.height / 2 - visibleCenter,
+      behavior: "instant",
+    });
+  }, [guidedPanel, mobile, mobileOpen, preferences.group, preferences.open]);
+
+  const closeMobile = () => {
+    setMobileOpen(false);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
+
   const select = (group: InspectorGroup) => {
     const next = {
       ...current.current,
@@ -159,11 +216,19 @@ export function WorkbenchInspector({
       open: true,
     };
     commit(next);
-    if (mobile) setDrawerOpen(true);
+    if (mobile) setMobileOpen(true);
   };
   const toggle = () => {
-    if (mobile) setDrawerOpen(true);
-    else commit({ ...current.current, open: !current.current.open });
+    if (mobile) {
+      if (mobileOpen) closeMobile();
+      else {
+        setMobileOpen(true);
+        container.current?.scrollIntoView({
+          block: "start",
+          behavior: "instant",
+        });
+      }
+    } else commit({ ...current.current, open: !current.current.open });
   };
   const begin = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -244,44 +309,64 @@ export function WorkbenchInspector({
       {content}
     </InterfaceRoot>
   );
+  const isOpen = mobile ? mobileOpen : preferences.open;
+  const groupButton = (group: InspectorGroup, index: number) => (
+    <Button
+      key={group}
+      variant="ghost"
+      aria-label={group}
+      aria-pressed={preferences.group === group && isOpen}
+      onClick={() => select(group)}
+    >
+      <Icon
+        name={
+          (
+            [
+              "eye",
+              "palette",
+              "grid",
+              "settings",
+              "play",
+              "layers",
+              "save",
+            ] as const
+          )[index]
+        }
+      />
+      <span className="inspector-mobile-label">{group}</span>
+    </Button>
+  );
   const groupButtons = (
     <nav aria-label="Configuration groups" className="inspector-groups">
-      {INSPECTOR_GROUPS.map((group, index) => (
-        <Button
-          key={group}
-          variant="ghost"
-          aria-label={group}
-          title={group}
-          aria-pressed={
-            preferences.group === group &&
-            (mobile ? drawerOpen : preferences.open)
-          }
-          onClick={() => select(group)}
-        >
-          <Icon
-            name={
-              (["eye", "palette", "grid", "play", "layers", "save"] as const)[
-                index
-              ]
-            }
-          />
-          <span className="inspector-mobile-label">{group}</span>
-        </Button>
-      ))}
+      {INSPECTOR_GROUPS.slice(0, 5).map(groupButton)}
     </nav>
+  );
+  const fileActions = (
+    <div
+      className="studio-file-actions"
+      role="group"
+      aria-label="Design and file actions"
+    >
+      {INSPECTOR_GROUPS.slice(5).map((group, index) =>
+        groupButton(group, index + 5),
+      )}
+    </div>
   );
   return (
     <div
       ref={container}
       id="workbench"
       className="workbench-split"
-      data-inspector-open={preferences.open}
+      data-inspector-open={isOpen}
+      data-mobile-inspector={mobileOpen}
+      data-expanded-playback={expandedPlayback || undefined}
       style={{ "--inspector-width": `${width}px` } as CSSProperties}
     >
       <div className="inspector-desktop-toolbar">
         {editor(
           <>
             {groupButtons}
+            {fileActions}
             <Button
               ref={!mobile ? opener : undefined}
               variant="ghost"
@@ -300,22 +385,6 @@ export function WorkbenchInspector({
           "inspector-navigation",
         )}
       </div>
-      <div className="inspector-mobile-toolbar">
-        {editor(
-          <Layout.Cluster gap={2}>
-            <Button
-              ref={mobile ? opener : undefined}
-              variant="secondary"
-              aria-label="Open settings"
-              onClick={toggle}
-              aria-expanded={drawerOpen}
-            >
-              Settings
-            </Button>
-            {mobileAction}
-          </Layout.Cluster>,
-        )}
-      </div>
       <Layout.Sidebar
         sideSize={`${width + 8 + 4}px`}
         // Reserve the preview's 360px plus its content pane's two 2px insets.
@@ -324,30 +393,59 @@ export function WorkbenchInspector({
         className="workbench-panes"
       >
         <Layout.SidebarItem position="side" className="inspector-dock">
-          {!mobile &&
-            editor(
-              <div
-                id="workbench-inspector"
-                hidden={!preferences.open}
-                data-inspector-panel
-                className="inspector-panel"
-              >
-                <header className="inspector-heading">
+          {editor(
+            <div
+              id="workbench-inspector"
+              hidden={!isOpen}
+              onKeyDown={(event) => {
+                if (mobile && event.key === "Escape" && !event.defaultPrevented)
+                  closeMobile();
+              }}
+              data-inspector-panel
+              className="inspector-panel"
+            >
+              <header className="inspector-heading">
+                {mobile ? (
+                  <>
+                    <Form.Select
+                      label="Settings section"
+                      value={preferences.group}
+                      onChange={(event) =>
+                        select(event.target.value as InspectorGroup)
+                      }
+                    >
+                      <optgroup label="Website settings">
+                        {INSPECTOR_GROUPS.slice(0, 5).map((group) => (
+                          <option key={group}>{group}</option>
+                        ))}
+                      </optgroup>
+                      <optgroup label="Design and file actions">
+                        {INSPECTOR_GROUPS.slice(5).map((group) => (
+                          <option key={group}>{group}</option>
+                        ))}
+                      </optgroup>
+                    </Form.Select>
+                    <Button variant="secondary" onClick={closeMobile}>
+                      Show preview
+                    </Button>
+                  </>
+                ) : (
                   <h2>{preferences.group}</h2>
-                </header>
-                <Layout.Scroll
-                  limit="none"
-                  className="inspector-scroll"
-                  data-inspector-scroll
-                  role="region"
-                  aria-label={`${preferences.group} settings`}
-                  tabIndex={0}
-                >
-                  {controls(preferences.group)}
-                </Layout.Scroll>
-              </div>,
-              "inspector-panel-root",
-            )}
+                )}
+              </header>
+              <Layout.Scroll
+                limit="none"
+                className="inspector-scroll"
+                data-inspector-scroll
+                role="region"
+                aria-label={`${preferences.group} settings`}
+                tabIndex={0}
+              >
+                {controls(preferences.group)}
+              </Layout.Scroll>
+            </div>,
+            "inspector-panel-root",
+          )}
           <div
             role="separator"
             aria-label="Resize settings panel"
@@ -405,32 +503,22 @@ export function WorkbenchInspector({
           />
         </Layout.SidebarItem>
         <Layout.SidebarItem position="content" className="workbench-canvas">
-          {children}
+          {children(
+            <Button
+              ref={mobile ? opener : undefined}
+              variant="secondary"
+              size="sm"
+              aria-label="Open settings"
+              onClick={toggle}
+              aria-expanded={mobileOpen}
+              aria-controls="workbench-inspector"
+            >
+              Settings
+            </Button>,
+            preferences.group,
+          )}
         </Layout.SidebarItem>
       </Layout.Sidebar>
-      {mobile &&
-        editor(
-          <Drawer
-            open={drawerOpen}
-            onOpenChange={setDrawerOpen}
-            placement="left"
-            size="sm"
-            title="Workbench settings"
-            className="inspector-drawer"
-          >
-            {groupButtons}
-            {controls(preferences.group)}
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setDrawerOpen(false);
-                requestAnimationFrame(() => opener.current?.focus());
-              }}
-            >
-              Show preview
-            </Button>
-          </Drawer>,
-        )}
     </div>
   );
 }

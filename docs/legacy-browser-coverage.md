@@ -10,7 +10,7 @@ The current Lab starts with a website type chooser. After selection, an isolated
 preview renders the design and the Settings panel exposes the available controls.
 Some older tests expect an immediate `[data-workbench-preview]` element, an
 `Application workspace` button, or a `Copy configuration JSON` action. Migrate
-those assertions to the equivalent preview, settings, and Review and save
+those assertions to the equivalent preview, settings, and Save and export
 flows. The focused checks now open the current Studio chooser and the developer
 reference disclosure where needed.
 

@@ -18,7 +18,7 @@ import {
 import { useConfigurationMotion } from "../useConfigurationMotion";
 
 /** Every primitive published by layout-style-css 3.2.3 has a public React adapter. */
-const primitives = {
+export const layoutPrimitives = {
   page: Layout.Page,
   header: Layout.Header,
   footer: Layout.Footer,
@@ -45,7 +45,7 @@ const primitives = {
 
 /** Structural choices belong to Layout Style CSS, independent of visual paint. */
 export interface PrimitiveConfiguration {
-  primitive: keyof typeof primitives;
+  primitive: keyof typeof layoutPrimitives;
   gap: LayoutGap;
   padding: LayoutPadding;
   align: LayoutAlign;
@@ -102,7 +102,7 @@ export function LayoutExplorer({
   );
   const active = value ?? configuration;
   const { primitive, gap, padding, align, justify } = active;
-  const Primitive = primitives[primitive];
+  const Primitive = layoutPrimitives[primitive];
   let children: ReactNode = [1, 2, 3].map(sample);
   if (primitive === "sidebar")
     children = (
@@ -193,7 +193,7 @@ export function LayoutExplorer({
       open={expanded || undefined}
     >
       <summary className="interactive-surface" hidden={!showControls}>
-        Explore all {Object.keys(primitives).length} layout primitives
+        Explore all {Object.keys(layoutPrimitives).length} layout primitives
       </summary>
       <div className="ly-stack ly-gap-4 ly-pad-4">
         <p>
@@ -214,7 +214,7 @@ export function LayoutExplorer({
                 })
               }
             >
-              {Object.keys(primitives).map((value) => (
+              {Object.keys(layoutPrimitives).map((value) => (
                 <option key={value} value={value}>
                   {value}
                 </option>

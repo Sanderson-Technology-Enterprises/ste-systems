@@ -91,7 +91,7 @@ test("icon family and treatment belong to Style and colors and remain saved", as
   await page
     .getByLabel("Icon treatment", { exact: true })
     .selectOption("monochrome");
-  await page.getByRole("button", { name: "Effects", exact: true }).click();
+  await page.getByRole("button", { name: "Motion", exact: true }).click();
   await expect(page.getByLabel("Icon family", { exact: true })).toHaveCount(0);
   await page.reload();
   await page

@@ -1,2 +1,8 @@
 # Keep generated Studio API docs byte-for-byte compatible with their LF generator.
 docs/api/studio/*.md text eol=lf
+
+# Keep Studio composition review offsets and CSS byte counts stable across checkouts.
+app/**/*.ts text eol=lf
+app/**/*.tsx text eol=lf
+app/**/*.css text eol=lf
+scripts/build-fixtures.mjs text eol=lf

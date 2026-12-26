@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCollection } from "./TemplateCollection";
+
 import { useState } from "react";
 import {
   Badge,
@@ -66,7 +68,11 @@ interface StockMovement {
 }
 
 /** A searchable stock workspace with validated, explicitly local sample adjustments. */
-export function InventoryTemplate({ model, navigate }: ScenarioProps) {
+export function InventoryTemplate({
+  model,
+  navigate,
+  paletteSample,
+}: ScenarioProps) {
   const [items, setItems] = useState<StockItem[]>(() =>
     INITIAL_STOCK.map((item) => ({ ...item })),
   );
@@ -111,6 +117,7 @@ export function InventoryTemplate({ model, navigate }: ScenarioProps) {
     <ScenarioScaffold
       model={model}
       navigate={navigate}
+      paletteSample={paletteSample}
       brand="Stockroom"
       navigation={[
         { screen: "items", label: "Stock list" },
@@ -124,32 +131,57 @@ export function InventoryTemplate({ model, navigate }: ScenarioProps) {
         <Badge>
           Local demonstration data · no warehouse records are changed
         </Badge>
-        <h1>
-          {model.preview.screen === "items"
-            ? model.copy.headline
-            : model.preview.screen === "item"
-              ? item.name
-              : "Sample stock movements"}
-        </h1>
-        <Layout.Grid minColumnWidth="10rem" gap={3}>
-          <Metric
-            label="Stock items"
-            value={items.length}
-            detail="Sample catalog"
-          />
-          <Metric
-            label="Low stock"
-            value={
-              items.filter((entry) => entry.quantity <= entry.minimum).length
-            }
-            detail="At or below minimum"
-          />
-          <Metric label="Storage locations" value="3" detail="Fictional bins" />
-        </Layout.Grid>
+        <div data-preview-target="headline">
+          <h1>
+            {model.preview.screen === "items"
+              ? model.copy.headline
+              : model.preview.screen === "item"
+                ? item.name
+                : "Sample stock movements"}
+          </h1>
+        </div>
+        <TemplateCollection
+          label="Stock summary"
+          configuration={model.design.primitive}
+          minColumnWidth="10rem"
+        >
+          <Card surfaceLevel={scenarioLevel(model, 1)}>
+            <Metric
+              label="Stock items"
+              value={items.length}
+              detail="Sample catalog"
+            />
+          </Card>
+          <Card surfaceLevel={scenarioLevel(model, 2)}>
+            <Metric
+              label="Low stock"
+              value={
+                items.filter((entry) => entry.quantity <= entry.minimum).length
+              }
+              detail="At or below minimum"
+            />
+          </Card>
+          <Card surfaceLevel={scenarioLevel(model, 3)}>
+            <Metric
+              label="Storage locations"
+              value="3"
+              detail="Fictional bins"
+            />
+          </Card>
+        </TemplateCollection>
         {model.preview.screen === "items" ? (
           <>
+            <Button
+              data-preview-target="action"
+              onClick={() =>
+                document.getElementById("sample-stock-search")?.focus()
+              }
+            >
+              {model.copy.action || "Browse inventory"}
+            </Button>
             <Layout.Cluster gap={3}>
               <Form.Input
+                id="sample-stock-search"
                 className="interactive-surface"
                 label="Search inventory"
                 value={search}

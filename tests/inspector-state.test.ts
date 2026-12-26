@@ -35,7 +35,7 @@ test("inspector preferences recover safely without accepting invalid stored stat
   assert.deepEqual(parseInspectorPreferences(null), {
     width: 320,
     open: true,
-    group: "Preview",
+    group: "Content",
   });
   assert.deepEqual(
     parseInspectorPreferences("broken"),
@@ -43,9 +43,9 @@ test("inspector preferences recover safely without accepting invalid stored stat
   );
   assert.deepEqual(
     parseInspectorPreferences(
-      JSON.stringify({ width: 540, open: false, group: "Motion" }),
+      JSON.stringify({ width: 540, open: false, group: "Effects" }),
     ),
-    { width: 540, open: false, group: "Effects" },
+    { width: 540, open: false, group: "Motion" },
   );
   assert.deepEqual(
     parseInspectorPreferences(
