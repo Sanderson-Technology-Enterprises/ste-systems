@@ -28,7 +28,7 @@ test("industrial file, visual link, comparison and printed brief share the selec
     ).toHaveText("Line A operator panel", { timeout: 15000 });
   await page.getByRole("button", { name: "Use option A", exact: true }).click();
   await page
-    .getByRole("button", { name: "Review and save", exact: true })
+    .getByRole("button", { name: "Save and export", exact: true })
     .click();
   await page.getByLabel("What you like").fill("Keep the operator controls");
   const pendingFile = page.waitForEvent("download");
@@ -46,7 +46,7 @@ test("industrial file, visual link, comparison and printed brief share the selec
       .getByRole("heading", { name: "Line A operator panel", exact: true }),
   ).toBeVisible();
   await fresh
-    .getByRole("button", { name: "Review and save", exact: true })
+    .getByRole("button", { name: "Save and export", exact: true })
     .click();
   await expect(fresh.getByLabel("What you like")).toHaveValue(
     "Keep the operator controls",
@@ -124,10 +124,10 @@ test("phone chooser uses compact contained rows and returns to preview with keyb
   await expect(page.locator("#lab-title")).toBeFocused();
   const frame = page.frameLocator('iframe[title="Website design preview"]');
   await expect(frame.locator('[data-template="inventory"]')).toBeVisible();
-  await page
-    .getByRole("button", { name: "Phone preview", exact: true })
-    .click();
-  expect(await frame.locator("body").evaluate(() => innerWidth)).toBe(390);
+  await page.getByLabel("Device", { exact: true }).selectOption("phone");
+  await expect
+    .poll(() => frame.locator("body").evaluate(() => innerWidth))
+    .toBe(390);
   expect(
     await frame
       .locator("body")

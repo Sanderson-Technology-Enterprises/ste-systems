@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCollection } from "./TemplateCollection";
+
 import { useState } from "react";
 import {
   Badge,
@@ -39,7 +41,11 @@ const ALARMS = [
 ] as const;
 
 /** Simulated equipment overview, operator controls, and alarms never connect to hardware. */
-export function IndustrialTemplate({ model, navigate }: ScenarioProps) {
+export function IndustrialTemplate({
+  model,
+  navigate,
+  paletteSample,
+}: ScenarioProps) {
   const [running, setRunning] = useState(false);
   const [setpoint, setSetpoint] = useState("45");
   const [speed, setSpeed] = useState(45);
@@ -87,13 +93,17 @@ export function IndustrialTemplate({ model, navigate }: ScenarioProps) {
         />
       </Svg>
       <h2>Process overview</h2>
-      <Layout.Grid minColumnWidth="12rem" gap={3}>
+      <TemplateCollection
+        label="Process stations"
+        configuration={model.design.primitive}
+        minColumnWidth="12rem"
+      >
         {[
           { name: "Feed station", icon: "package" },
           { name: "Assembly cell", icon: "settings" },
           { name: "Packing line", icon: "check" },
         ].map((item, index) => (
-          <div key={item.name} data-motion-item>
+          <div key={item.name}>
             <Card
               interactive
               spacing="comfortable"
@@ -112,7 +122,7 @@ export function IndustrialTemplate({ model, navigate }: ScenarioProps) {
             </Card>
           </div>
         ))}
-      </Layout.Grid>
+      </TemplateCollection>
     </Layout.Stack>
   );
   const aside = (
@@ -140,6 +150,7 @@ export function IndustrialTemplate({ model, navigate }: ScenarioProps) {
     <ScenarioScaffold
       model={model}
       navigate={navigate}
+      paletteSample={paletteSample}
       brand="Lineworks"
       navigation={[
         { screen: "overview", label: "Overview" },
@@ -152,13 +163,15 @@ export function IndustrialTemplate({ model, navigate }: ScenarioProps) {
     >
       <Layout.Stack gap={5}>
         <Badge>Simulated equipment · no hardware connection</Badge>
-        <h1>
-          {model.preview.screen === "overview"
-            ? model.copy.headline
-            : model.preview.screen === "operator"
-              ? "Line A operator panel"
-              : "Alarm center"}
-        </h1>
+        <div data-preview-target="headline">
+          <h1>
+            {model.preview.screen === "overview"
+              ? model.copy.headline
+              : model.preview.screen === "operator"
+                ? "Line A operator panel"
+                : "Alarm center"}
+          </h1>
+        </div>
         <Layout.Grid minColumnWidth="10rem" gap={3}>
           <Metric
             label="Line status"
@@ -177,7 +190,15 @@ export function IndustrialTemplate({ model, navigate }: ScenarioProps) {
           />
         </Layout.Grid>
         {model.preview.screen === "overview" ? (
-          overview
+          <>
+            <Button
+              data-preview-target="action"
+              onClick={() => navigate("operator")}
+            >
+              {model.copy.action || "Open operator panel"}
+            </Button>
+            {overview}
+          </>
         ) : model.preview.screen === "operator" ? (
           <Tabs defaultValue="controls">
             <Tabs.List label="Operator panel sections">

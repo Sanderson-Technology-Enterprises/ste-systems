@@ -21,12 +21,16 @@
 }
 .studio-plan-actions {
   /* Inline-size containment needs an explicit flex measure to retain its controls. */
-  inline-size: 25rem;
+  inline-size: 28rem;
   max-inline-size: 100%;
   flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+.studio-entry-actions {
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 .studio-template-picker {
   padding: 1rem;
@@ -251,27 +255,6 @@
 .studio-color code {
   font-size: 0.75rem;
 }
-.studio-arrangements {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-}
-.studio-arrangement-art {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  height: 32px;
-  margin-bottom: 0.4rem;
-}
-.studio-arrangement-art i {
-  display: block;
-  background: #7189aa;
-  border-radius: 2px;
-}
-.studio-arrangement-art i:first-child {
-  grid-column: 1 / -1;
-  background: #e5b956;
-}
 .studio-option {
   display: grid;
   gap: 0.6rem;
@@ -309,6 +292,77 @@
   gap: 0.5rem;
   padding: 0.5rem;
 }
+.studio-page-control {
+  min-inline-size: 0;
+}
+/* Keep the wide preview exit reachable while the sample and edit review scroll. */
+.studio-wide-view {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.5rem;
+  background: inherit;
+}
+.studio-wide-view > span {
+  font-size: 0.84rem;
+}
+@media (min-width: 1024px) {
+  .studio-workbench .studio-canvas {
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+  /* Keep edit review from forcing the desktop sample into its short layout. */
+  .studio-workbench .studio-canvas > .studio-frame-viewport {
+    min-block-size: min(32rem, 65dvh);
+  }
+  .studio-toolbar {
+    padding-block: 0.25rem;
+  }
+  /* Keep the sample page label on the same row as the viewport controls. */
+  .studio-toolbar > .studio-page-control {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .studio-page-control > label {
+    margin: 0;
+  }
+}
+.studio-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.studio-guide,
+.studio-guide-tip {
+  padding: 0.5rem 0.75rem;
+}
+.studio-guide-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.studio-guide-tip p {
+  margin: 0;
+}
+.studio-guide-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.studio-guide-prompt p {
+  flex-basis: 100%;
+  margin: 0;
+}
 .studio-device-controls {
   display: flex;
   flex-wrap: wrap;
@@ -317,7 +371,86 @@
 .studio-device-controls button {
   text-transform: capitalize;
 }
+.studio-toolbar > .studio-mobile-device,
+.studio-toolbar > .studio-settings-slot {
+  display: none;
+}
+/* Keep playback with the sample while the settings and template scroll. */
+.studio-playback {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem 0.5rem;
+}
+.studio-playback-choice {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  max-inline-size: 12rem;
+}
+.studio-playback-choice > label {
+  position: absolute;
+}
+.studio-playback-choice select {
+  inline-size: 100%;
+}
+.studio-playback button {
+  flex: none;
+}
+.studio-playback .studio-play-larger {
+  display: none;
+}
+.studio-expanded-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+}
+.studio-last-edit,
+.studio-edit-history {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.25rem 0.75rem 0.5rem;
+  font-size: 0.84rem;
+}
+.studio-last-edit p {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.studio-last-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.studio-width-feedback {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: 0.45rem;
+}
+.studio-width-feedback p {
+  flex-basis: auto;
+}
+.studio-edit-history details[open] {
+  flex-basis: 100%;
+}
+.studio-edit-history summary {
+  padding-block: 0.35rem;
+  cursor: pointer;
+}
+.studio-edit-history ol {
+  margin-block: 0.25rem 0;
+}
 .studio-frame-viewport {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -327,6 +460,63 @@
   background: #cfd5de;
   padding: 0.5rem;
 }
+/* Keep loading and recovery visible inside the reserved sample area. */
+.studio-preview-opening {
+  position: absolute;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  margin: 0;
+  padding: 0.4rem 0.65rem;
+  border-radius: 0.35rem;
+  background: #101b2b;
+  color: #f0f3fa;
+}
+.studio-preview-retry {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  max-inline-size: calc(100% - 1.5rem);
+}
+.studio-preview-retry p {
+  margin: 0;
+}
+.studio-frame-viewport[data-preview-opening] > iframe {
+  visibility: hidden;
+}
+/* Outline the changed template element without affecting its measured layout. */
+.studio-render-root[data-preview-highlight],
+.studio-render-root [data-preview-highlight]:not(:focus-visible) {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+.studio-render-root [data-preview-hover] {
+  translate: 0 var(--interactive-surface-lift-hover, 0px);
+}
+
+/* Apply the temporary playback fit to the collection, leaving the sample layout intact. */
+.studio-render-root [data-preview-stagger-fit] {
+  scale: var(--studio-stagger-scale);
+  translate: var(--studio-stagger-offset) 0;
+  transform-origin: top left;
+}
+.studio-render-root [data-preview-stagger-unclip] {
+  overflow: visible;
+}
+
+/* The preview's status and recovery stay visible beside the sample. */
+.studio-preview-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-inline: 0.75rem;
+}
+
+.studio-preview-feedback:has(> span:empty:only-child) {
+  display: none;
+}
+
 .studio-preview-frame {
   min-width: 0;
   width: 100%;
@@ -398,20 +588,95 @@
   height: 100%;
 }
 @media (max-width: 1023px) {
+  .studio-playback:has(.studio-play-larger) {
+    flex-wrap: wrap;
+  }
+  .studio-playback .studio-play-larger {
+    display: inline-flex;
+    flex: 1 0 100%;
+  }
   .studio-plan-actions {
     inline-size: 100%;
   }
-  .studio-plan-actions > button {
-    display: none;
-  }
   .studio-workbench {
+    display: block;
     block-size: auto;
     min-block-size: calc(100dvh - 6rem);
   }
-  .studio-workbench .workbench-split,
-  .studio-workbench .workbench-panes {
+  .studio-workbench .workbench-split {
     display: block;
     flex: none;
+  }
+  .studio-workbench .workbench-panes {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+  .studio-workbench .workbench-canvas {
+    display: block;
+    flex: none;
+    block-size: auto;
+    inline-size: 100%;
+  }
+  /* Keep a phone's preview and settings in one viewport with separate scroll areas. */
+  .studio-workbench .workbench-split[data-mobile-inspector="true"] {
+    display: flex;
+    flex-direction: column;
+    block-size: calc(100dvh - var(--workbench-header-height, 0px));
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .studio-workbench [data-mobile-inspector="true"] .studio-canvas {
+    max-block-size: 49dvh;
+    min-block-size: min(48dvh, 27rem);
+    overflow: auto;
+  }
+  /* Keep the sample visible with either the width shortcut or the wide toolbar. */
+  .studio-workbench
+    [data-mobile-inspector="true"]
+    .studio-canvas:has(.studio-width-feedback, .studio-wide-view) {
+    max-block-size: 55dvh;
+  }
+  .studio-workbench [data-mobile-inspector="true"] .studio-canvas-help {
+    display: none;
+  }
+  .studio-workbench [data-mobile-inspector="true"] .inspector-dock {
+    display: flex;
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .studio-workbench [data-mobile-inspector="true"] .inspector-panel-root,
+  .studio-workbench [data-mobile-inspector="true"] .inspector-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    inline-size: 100%;
+    min-block-size: 0;
+  }
+  /* Reserve a usable sample before feedback can add height to the preview pane. */
+  .studio-workbench
+    [data-mobile-inspector="true"]:not([data-expanded-playback="true"])
+    .studio-canvas
+    > .studio-frame-viewport {
+    flex: 1 0 auto;
+    block-size: clamp(11rem, 25dvh, 14rem);
+    min-block-size: 0;
+  }
+  .studio-workbench [data-mobile-inspector="true"] .studio-preview-frame {
+    block-size: 100%;
+  }
+  .studio-workbench [data-mobile-inspector="true"] .inspector-scroll {
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+  }
+  .studio-workbench .inspector-heading:has(> button) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
   .studio-intro {
     align-items: start;
@@ -436,6 +701,27 @@
   .studio-device-controls {
     gap: 0.15rem;
   }
+  .studio-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .studio-toolbar > .studio-page-control {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .studio-toolbar > .studio-fullscreen-slot {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .studio-toolbar > .studio-settings-slot {
+    display: inline-flex;
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .studio-device-controls {
+    grid-column: 1;
+    grid-row: 2;
+  }
   .studio-device-controls button {
     padding-inline: 0.6rem;
   }
@@ -446,11 +732,54 @@
   .studio-compare-grid {
     grid-template-columns: 1fr;
   }
-  .inspector-drawer .studio-controls {
-    padding: 0.75rem;
-  }
 }
 @media (max-width: 600px) {
+  .studio-plan-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.3rem;
+  }
+  /* Give the save status room to wrap beside the two editor actions. */
+  .studio-meta {
+    min-inline-size: 0;
+  }
+  .studio-meta > strong {
+    display: none;
+  }
+  .studio-entry-actions button {
+    padding-inline: 0.6rem;
+  }
+  /* Keep both selector values readable before the preview actions. */
+  .studio-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+    padding-block: 0.35rem;
+  }
+  .studio-toolbar select {
+    inline-size: 100%;
+    padding-inline-start: 0.45rem;
+    padding-inline-end: 1.25rem;
+  }
+  .studio-toolbar > .studio-fullscreen-slot {
+    grid-column: 2;
+    grid-row: 2;
+    justify-self: end;
+  }
+  .studio-toolbar > .studio-settings-slot {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+  .studio-canvas .studio-device-controls {
+    display: none;
+  }
+  .studio-toolbar > .studio-mobile-device {
+    display: flex;
+    min-inline-size: 0;
+    grid-column: 2;
+    grid-row: 1;
+  }
   .website-template-action-full {
     display: none;
   }
@@ -467,6 +796,48 @@
   .studio-template-picker {
     padding: 0.25rem;
   }
+}
+/* Give the existing sample the workspace height while the timing panel is tucked away. */
+.studio-workbench .workbench-split[data-expanded-playback="true"] {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  block-size: calc(100dvh - var(--workbench-header-height, 0px));
+  scroll-margin-block-start: 0;
+  overflow: hidden;
+}
+.studio-workbench [data-expanded-playback="true"] .workbench-panes {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+.studio-workbench [data-expanded-playback="true"] .workbench-canvas {
+  display: flex;
+  inline-size: 100%;
+  block-size: 100%;
+  max-block-size: none;
+  overflow: hidden;
+}
+.studio-workbench [data-expanded-playback="true"] .studio-canvas {
+  block-size: 100%;
+  max-block-size: none;
+  min-block-size: 0;
+  overflow: hidden;
+}
+.studio-workbench [data-expanded-playback="true"] .studio-frame-viewport {
+  min-block-size: 0;
+}
+.studio-workbench [data-expanded-playback="true"] .studio-preview-frame {
+  block-size: 100%;
+}
+.studio-workbench
+  [data-expanded-playback="true"]
+  :is(
+    .inspector-dock,
+    .inspector-desktop-toolbar,
+    .studio-toolbar,
+    .studio-canvas-help
+  ) {
+  display: none;
 }
 @media print {
   body :not(.studio-brief):not(.studio-brief *) {

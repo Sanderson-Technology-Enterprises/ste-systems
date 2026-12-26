@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import {
   useCallback,
@@ -21,29 +21,211 @@ import {
   isPreviewMessage,
   previewMessage,
   validatePreviewModel,
+  type PreviewEvent,
   type PreviewRenderModel,
 } from "../../lib/preview-protocol";
 import { interactionIntensity } from "../../lib/playground-options";
 import { resolveMotionSettings } from "../../lib/motion-settings";
+import {
+  readStudioInspection,
+  studioEffect,
+  type StudioInspection,
+  type StudioMotionTest,
+} from "../../lib/studio-controls";
 import { withBasePath } from "../../lib/site";
 import { measureContrast } from "../../lib/contrast";
 import { SHARED_COLOR_ROLES } from "../CustomThemeEditor";
 import { ScenarioRenderer } from "./ScenarioRenderer";
 import { MotionPreferences } from "../MotionPreferences";
+import {
+  TemplatePaletteSample,
+  templateColor,
+} from "./scenarios/TemplatePaletteSample";
 
-/** Runs the isolated renderer and accepts commands only from its same-origin parent. */
+/** A validated snapshot and any temporary instruction scoped to its render request. */
+interface FrameRender {
+  id: string;
+  model: PreviewRenderModel;
+  inspection?: StudioInspection;
+  interactive: boolean;
+}
+
+const MOTION_LABELS: Record<StudioMotionTest, string> = {
+  entrance: "Entrance",
+  exit: "Exit",
+  stagger: "Stagger",
+  change: "Design-change transition",
+};
+
+/** Scroll the sample's document without moving focus or scrolling the editor. */
+function reveal(target: HTMLElement) {
+  const bounds = target.getBoundingClientRect();
+  if (bounds.top < 8 || bounds.bottom > innerHeight - 8)
+    window.scrollTo({ top: scrollY + bounds.top - 12, behavior: "instant" });
+  target.setAttribute("data-preview-highlight", "");
+  return Math.max(0, bounds.left);
+}
+
+/** Fit the real collection into the larger preview while retaining its item arrangement. */
+function fitStaggerCollection(target: HTMLElement) {
+  const items = Array.from(
+    target.querySelectorAll<HTMLElement>("[data-motion-item]"),
+  );
+  const scrollers = new Map<HTMLElement, { left: number; top: number }>();
+  for (const item of items) {
+    for (
+      let wrapper = item.parentElement;
+      wrapper && wrapper !== target;
+      wrapper = wrapper.parentElement
+    ) {
+      if (scrollers.has(wrapper)) continue;
+      const style = getComputedStyle(wrapper);
+      const clipsInline =
+        style.overflowX !== "visible" &&
+        wrapper.scrollWidth > wrapper.clientWidth;
+      const clipsBlock =
+        style.overflowY !== "visible" &&
+        wrapper.scrollHeight > wrapper.clientHeight;
+      if (clipsInline || clipsBlock) {
+        scrollers.set(wrapper, {
+          left: wrapper.scrollLeft,
+          top: wrapper.scrollTop,
+        });
+        wrapper.setAttribute("data-preview-stagger-unclip", "");
+      }
+    }
+  }
+
+  const fit = () => {
+    target.removeAttribute("data-preview-stagger-fit");
+    const section = target.getBoundingClientRect();
+    const bounds = [
+      section,
+      ...items.map((item) => item.getBoundingClientRect()),
+    ];
+    const left = Math.min(...bounds.map((box) => box.left));
+    const top = Math.min(...bounds.map((box) => box.top));
+    const width = Math.max(
+      1,
+      Math.max(...bounds.map((box) => box.right)) - left,
+    );
+    const height = Math.max(
+      1,
+      Math.max(...bounds.map((box) => box.bottom)) - top,
+    );
+    const availableWidth = document.documentElement.clientWidth;
+    const scale = Math.min(
+      1,
+      Math.max(1, availableWidth - 24) / width,
+      Math.max(1, innerHeight - 24) / height,
+    );
+    const inlineOffset =
+      (availableWidth - width * scale) / 2 -
+      section.left -
+      (left - section.left) * scale;
+    target.style.setProperty("--studio-stagger-scale", String(scale));
+    target.style.setProperty("--studio-stagger-offset", `${inlineOffset}px`);
+    target.setAttribute("data-preview-stagger-fit", "");
+    window.scrollTo({
+      top: scrollY + section.top + (top - section.top) * scale - 12,
+      behavior: "instant",
+    });
+  };
+
+  fit();
+  window.addEventListener("resize", fit);
+  return () => {
+    window.removeEventListener("resize", fit);
+    target.removeAttribute("data-preview-stagger-fit");
+    target.style.removeProperty("--studio-stagger-scale");
+    target.style.removeProperty("--studio-stagger-offset");
+    for (const [wrapper, scroll] of scrollers) {
+      wrapper.removeAttribute("data-preview-stagger-unclip");
+      wrapper.scrollTo({ ...scroll, behavior: "instant" });
+    }
+  };
+}
+
+/** Use stable template landmarks and the existing headings in compatibility examples. */
+function targetIn(root: HTMLElement, target: string) {
+  if (target === "primitive") {
+    const landmark = root.querySelector<HTMLElement>(
+      "[data-structural-preview]",
+    );
+    if (landmark) return landmark;
+  }
+  const common: Record<string, string> = {
+    headline: "h1, h2",
+    action: "main button, main a, form button, button",
+    layout: "main, [data-layout-recipe]",
+    primitive: "[data-active-primitive], [data-layout-recipe]",
+    list: "[data-motion-item]",
+    surface: ".usk-card, [data-surface-level]",
+    icon: "usk-icon",
+    brand: "header, strong",
+  };
+  return (
+    root.querySelector<HTMLElement>('[data-preview-target="' + target + '"]') ??
+    (target === "page"
+      ? root
+      : root.querySelector<HTMLElement>(
+          common[target] || '[data-preview-target="' + target + '"]',
+        ))
+  );
+}
+
+/** Capture only a painted design, waiting for the public icon load contract. */
+async function capturePreview(root: HTMLElement) {
+  await document.fonts.ready;
+  const icons = Array.from(root.querySelectorAll("usk-icon"));
+  await Promise.all(
+    icons.map(
+      (icon) =>
+        new Promise<void>((resolve) => {
+          if (icon.shadowRoot?.querySelector("svg")) return resolve();
+          const controller = new AbortController();
+          const done = () => {
+            clearTimeout(timer);
+            controller.abort();
+            resolve();
+          };
+          const timer = setTimeout(done, 3000);
+          for (const name of ["usk-icon-load", "usk-icon-error"])
+            icon.addEventListener(name, done, {
+              once: true,
+              signal: controller.signal,
+            });
+        }),
+    ),
+  );
+  if (icons.some((icon) => !icon.shadowRoot?.querySelector("svg")))
+    throw new Error(
+      "An icon could not load. Wait for the artwork, then capture again.",
+    );
+  const { domToPng } = await import("modern-screenshot");
+  return domToPng(root, {
+    scale: 1,
+    backgroundColor: getComputedStyle(root).backgroundColor,
+  });
+}
+
+/** Owns the isolated renderer, preview highlights, and Motion Style CSS playback. */
 export function StudioPreviewClient() {
-  const [model, setModel] = useState<PreviewRenderModel | null>(null);
-  const latest = useRef(model);
-  useEffect(() => {
-    latest.current = model;
-  }, [model]);
+  const [frame, setFrame] = useState<FrameRender>();
+  const [testMode, setTestMode] = useState<{
+    id: string;
+    mode: "dark" | "light";
+  }>();
+  const latest = useRef<FrameRender>(undefined);
   const root = useRef<HTMLDivElement>(null);
   const shell = useRef<HTMLDivElement>(null);
-  const renderRequest = useRef<string | undefined>(undefined);
   const playback = useRef(0);
+  const played = useRef<number>(0);
+  const revealed = useRef<number>(0);
+  const previousDesign = useRef("");
+  const animated = useRef<HTMLElement[]>([]);
   const reply = useCallback(
-    (kind: string, fields: Record<string, unknown> = {}) => {
+    (kind: PreviewEvent, fields: Record<string, unknown> = {}) => {
       if (window.parent !== window)
         window.parent.postMessage(
           previewMessage(kind, fields),
@@ -52,17 +234,17 @@ export function StudioPreviewClient() {
     },
     [],
   );
-  const restore = useCallback(() => {
+
+  /** Clear the previous animation's state even when it ended in an exit. */
+  const resetPlayback = useCallback(() => {
     playback.current++;
-    if (!shell.current) return;
-    [
-      shell.current,
-      ...shell.current.querySelectorAll<HTMLElement>("[data-motion-item]"),
-    ].forEach((node) => {
+    for (const node of animated.current) {
       cancel(node);
       node.removeAttribute("data-ms-exited");
-    });
+    }
+    animated.current = [];
   }, []);
+
   useEffect(() => {
     const receive = async (event: MessageEvent) => {
       if (
@@ -74,111 +256,57 @@ export function StudioPreviewClient() {
       const data = event.data;
       try {
         if (data.kind === "hello") reply("ready");
-        if (data.kind === "render") {
-          restore();
-          renderRequest.current =
-            typeof data.requestId === "string" ? data.requestId : undefined;
-          setModel(validatePreviewModel(data.model as PreviewRenderModel));
+        if (data.kind === "render" && typeof data.requestId === "string") {
+          const next: FrameRender = {
+            id: data.requestId,
+            model: validatePreviewModel(data.model as PreviewRenderModel),
+            inspection: readStudioInspection(data.inspection),
+            interactive: data.interactive === true,
+          };
+          resetPlayback();
+          setTestMode(undefined);
+          latest.current = next;
+          setFrame(next);
+        }
+        if (data.kind === "stop" && data.requestId === latest.current?.id) {
+          resetPlayback();
+          if (latest.current?.inspection)
+            played.current = latest.current.inspection.sequence;
+          setTestMode(undefined);
+          root.current
+            ?.querySelector("[data-preview-hover]")
+            ?.removeAttribute("data-preview-hover");
+          reply("status", {
+            requestId: data.requestId,
+            message: "Preview restored.",
+          });
         }
         if (data.kind === "capture") {
           if (
             !root.current ||
-            !latest.current ||
-            data.revision !== latest.current.revision
+            data.renderId !== latest.current?.id ||
+            data.revision !== latest.current?.model.revision
           )
             throw new Error(
               "Preview revision changed. Capture the current design again.",
             );
-          restore();
-          await document.fonts.ready;
-          await Promise.all(
-            Array.from(root.current.querySelectorAll("usk-icon")).map(
-              (icon) =>
-                new Promise<void>((resolve) => {
-                  if (icon.shadowRoot?.querySelector("svg")) return resolve();
-                  const timer = setTimeout(resolve, 3000);
-                  icon.addEventListener(
-                    "usk-icon-load",
-                    () => {
-                      clearTimeout(timer);
-                      resolve();
-                    },
-                    { once: true },
-                  );
-                  icon.addEventListener(
-                    "usk-icon-error",
-                    () => {
-                      clearTimeout(timer);
-                      resolve();
-                    },
-                    { once: true },
-                  );
-                }),
-            ),
-          );
-          if (
-            root.current.querySelector("usk-icon") &&
-            Array.from(root.current.querySelectorAll("usk-icon")).some(
-              (icon) => !icon.shadowRoot?.querySelector("svg"),
-            )
-          )
-            throw new Error(
-              "An icon could not load. Wait for the artwork, then capture again.",
-            );
-          const { domToPng } = await import("modern-screenshot");
-          const revision = latest.current.revision;
-          const dataUrl = await domToPng(root.current, {
-            scale: 1,
-            backgroundColor: getComputedStyle(root.current).backgroundColor,
-          });
-          if (revision !== latest.current?.revision)
+          const dataUrl = await capturePreview(root.current);
+          if (data.renderId !== latest.current?.id)
             throw new Error("Design changed during capture. Try again.");
-          reply("image", { requestId: data.requestId, dataUrl, revision });
-        }
-        if (data.kind === "play" && shell.current && latest.current) {
-          restore();
-          if (data.phase === "restore" || data.phase === "cancel") {
-            reply("status", {
-              message: "Animation cancelled; preview restored.",
-            });
-            return;
-          }
-          if (!latest.current.design.motion.enabled) {
-            reply("status", { message: "Animation is off." });
-            return;
-          }
-          const operation = ++playback.current;
-          const options = resolveMotionSettings(latest.current.design.motion);
-          if (data.phase === "out")
-            window.parent.postMessage(
-              previewMessage("focus-before-exit"),
-              location.origin,
-            );
-          const result =
-            data.phase === "stagger"
-              ? await stagger(
-                  shell.current.querySelectorAll<HTMLElement>(
-                    "[data-motion-item]",
-                  ),
-                  { ...options.in, interval: options.interval },
-                )
-              : await (data.phase === "out" ? exit : enter)(
-                  shell.current,
-                  data.phase === "out" ? options.out : options.in,
-                );
-          if (operation === playback.current)
-            reply("status", {
-              message: `Animation ${Array.isArray(result) ? result.map((r) => r.status).join(", ") : result.status}.`,
-            });
+          reply("image", {
+            requestId: data.requestId,
+            dataUrl,
+            revision: data.revision,
+          });
         }
       } catch (error) {
-        restore();
         reply("error", {
           requestId: data.requestId,
+          stage: data.kind,
           message:
             error instanceof Error
               ? error.message
-              : "Preview could not complete this action.",
+              : "The preview could not complete this action.",
         });
       }
     };
@@ -186,59 +314,266 @@ export function StudioPreviewClient() {
     reply("ready");
     return () => {
       removeEventListener("message", receive);
-      restore();
+      resetPlayback();
     };
-  }, [reply, restore]);
+  }, [reply, resetPlayback]);
+
   useEffect(() => {
-    if (!model || !root.current) return;
-    const requestId = renderRequest.current;
-    let disposed = false;
-    const frame = requestAnimationFrame(() => {
-      if (disposed || !root.current) return;
-      reply("rendered", { requestId, revision: model.revision });
-      reply("contrast", {
-        checks: measureContrast(root.current),
+    if (!frame) return;
+    const { id, model, inspection, interactive } = frame;
+    let restoreCollection: (() => void) | undefined;
+    const painting = requestAnimationFrame(() => {
+      const preview = root.current;
+      if (!preview || latest.current?.id !== id) return;
+      const oldTarget = preview.querySelector("[data-preview-highlight]");
+      oldTarget?.removeAttribute("data-preview-highlight");
+      preview
+        .querySelector("[data-preview-hover]")
+        ?.removeAttribute("data-preview-hover");
+
+      const effect =
+        inspection &&
+        studioEffect(
+          inspection.control,
+          model.preview.scenario,
+          model.preview.screen,
+          model.design.primitive.primitive,
+          inspection.comparisonScreen,
+        );
+      const target = effect && targetIn(preview, effect.target);
+      let targetX: number | undefined;
+      if (target && inspection) {
+        if (inspection.fitStagger)
+          restoreCollection = fitStaggerCollection(target);
+        if (revealed.current !== inspection.sequence || target !== oldTarget) {
+          targetX = reveal(target);
+          revealed.current = inspection.sequence;
+        } else target.setAttribute("data-preview-highlight", "");
+      }
+      reply("rendered", {
+        requestId: id,
+        revision: model.revision,
+        targetX,
+        screen: effect?.screen,
         message:
-          "Solid text/background pairs checked. Hover, press or focus a control to inspect that state. Textures and gradients remain unverified.",
+          effect &&
+          (target
+            ? "Showing " + effect.label + "."
+            : effect.label + " is unavailable on this sample page."),
       });
-      if (
-        shell.current &&
-        model.design.motion.enabled &&
+      if (interactive) reply("contrast", { checks: measureContrast(preview) });
+
+      const designKey = JSON.stringify(model.design);
+      const changed =
+        previousDesign.current !== "" && previousDesign.current !== designKey;
+      if (interactive) previousDesign.current = designKey;
+
+      const requested =
+        inspection?.play && inspection.sequence !== played.current;
+      const interactiveHover =
+        requested && inspection.control === "hover" && target;
+      if (interactiveHover) {
+        played.current = inspection.sequence;
+        target.setAttribute("data-preview-hover", "");
+        reply("status", {
+          requestId: id,
+          message: "Showing hover lift on the sample action.",
+        });
+        return;
+      }
+
+      const motion = requested ? effect?.motion : undefined;
+      if (motion && inspection) played.current = inspection.sequence;
+      const auto =
+        interactive &&
+        changed &&
+        inspection &&
+        !inspection.play &&
+        !inspection.suppressAutoMotion &&
         model.design.motion.animateConfigurationChanges &&
-        !model.specimen
-      )
-        void enter(
-          shell.current,
-          resolveMotionSettings(model.design.motion).in,
-        ).catch(() => restore());
+        model.design.motion.enabled;
+      if (!motion && !auto) return;
+
+      const move = async () => {
+        const motionTarget =
+          motion && motion !== "change" ? target : shell.current;
+        if (!motionTarget) {
+          reply("status", {
+            requestId: id,
+            message: "There is no matching animation target on this page.",
+          });
+          return;
+        }
+        const settings = model.design.motion;
+        if (
+          !settings.enabled ||
+          matchMedia("(prefers-reduced-motion: reduce)").matches ||
+          settings.duration === 0
+        ) {
+          if (motion)
+            reply("status", {
+              requestId: id,
+              message: !settings.enabled
+                ? "Motion is off. The preview remains still."
+                : settings.duration === 0
+                  ? "Duration is 0 ms. The preview changes instantly."
+                  : "Reduced motion is on. The preview remains still.",
+            });
+          return;
+        }
+        const operation = ++playback.current;
+        const options = resolveMotionSettings(settings);
+        const phase = motion === "exit" ? options.out : options.in;
+        const items =
+          motion === "stagger"
+            ? Array.from(
+                motionTarget.querySelectorAll<HTMLElement>(
+                  "[data-motion-item]",
+                ),
+              )
+            : [motionTarget];
+        if (motion === "stagger" && items.length < 2) {
+          reply("status", {
+            requestId: id,
+            message:
+              "Stagger needs two or more sample items. Clear the sample filters and retry.",
+          });
+          return;
+        }
+        if (
+          motion === "stagger" &&
+          phase.delay + (items.length - 1) * options.interval > 60000
+        ) {
+          reply("status", {
+            requestId: id,
+            message:
+              "Lower the delay or stagger interval so each item starts within 60 seconds.",
+          });
+          return;
+        }
+        animated.current = items;
+        if (motion)
+          reply("status", {
+            requestId: id,
+            message:
+              "Playing " +
+              MOTION_LABELS[motion].toLowerCase() +
+              " · " +
+              phase.preset +
+              " · " +
+              phase.duration +
+              " ms duration · " +
+              phase.delay +
+              " ms delay" +
+              (motion === "stagger"
+                ? " · " + options.interval + " ms between items"
+                : "") +
+              ".",
+          });
+        try {
+          if (motion === "change") {
+            setTestMode({
+              id,
+              mode:
+                model.design.configuration.mode === "dark" ? "light" : "dark",
+            });
+            await new Promise<void>((resolve) =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => resolve()),
+              ),
+            );
+          }
+          if (operation !== playback.current) return;
+          if (motion === "stagger")
+            await stagger(items, { ...phase, interval: options.interval });
+          else if (motion === "exit") await exit(motionTarget, phase);
+          else await enter(motionTarget, phase);
+          if (operation !== playback.current) return;
+          resetPlayback();
+          setTestMode(undefined);
+          if (motion)
+            reply("status", {
+              requestId: id,
+              message: MOTION_LABELS[motion] + " finished.",
+            });
+        } catch (error) {
+          if (operation !== playback.current) return;
+          resetPlayback();
+          setTestMode(undefined);
+          reply("status", {
+            requestId: id,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Playback could not start.",
+          });
+        }
+      };
+      void move();
     });
     return () => {
-      disposed = true;
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(painting);
+      restoreCollection?.();
     };
-  }, [model, reply, restore]);
-  if (!model) return <p className="ly-pad-4">Opening design preview…</p>;
+  }, [frame, reply, resetPlayback]);
+
+  if (!frame) return <p className="ly-pad-4">Opening design preview…</p>;
+  const { model, inspection } = frame;
+  const effect =
+    inspection &&
+    studioEffect(
+      inspection.control,
+      model.preview.scenario,
+      model.preview.screen,
+      model.design.primitive.primitive,
+      inspection.comparisonScreen,
+    );
+  const displayModel =
+    effect?.screen && effect.screen !== model.preview.screen
+      ? { ...model, preview: { ...model.preview, screen: effect.screen } }
+      : model;
   const c = model.design.configuration;
-  const scope = `${c.ui}:${c.theme}:${c.mode}`;
+  const mode = testMode?.id === frame.id ? testMode.mode : c.mode;
+  const scope = c.ui + ":" + c.theme + ":" + mode;
+  const variables = model.design.palettes[scope]?.variables;
+  const hasBackground =
+    variables &&
+    Object.keys(variables).some((token) => token.endsWith("-bg-rgb"));
   const style = {
     ...(c.theme === "native"
       ? Object.fromEntries(
-          SHARED_COLOR_ROLES.map((role) => [`--usk-${role}-rgb`, "initial"]),
+          SHARED_COLOR_ROLES.map((role) => [
+            "--usk-" + role + "-rgb",
+            "initial",
+          ]),
         )
       : {}),
-    ...model.design.palettes[scope]?.variables,
+    // The icon package supplies theme maps for named palettes. Native styles
+    // supply their existing public colors to the same icon paint hooks.
+    ...(c.theme === "native"
+      ? {
+          "--usi-ink": "currentColor",
+          "--usi-primary-ink": templateColor(model, "primary"),
+          "--usi-secondary-ink": templateColor(model, "secondary"),
+          "--usi-accent-ink": templateColor(model, "accent"),
+        }
+      : {}),
+    ...variables,
+    ...(hasBackground || effect?.role === "bg"
+      ? { backgroundColor: templateColor(model, "bg") }
+      : {}),
     ...interactionIntensity(model.design.intensity),
   } as CSSProperties;
   const inspectState = (target: EventTarget, state: string) => {
+    if (!frame.interactive) return;
     const element = (target as HTMLElement).closest<HTMLElement>(
       "button,input,select,a",
     );
-    if (element && root.current)
+    if (element)
       requestAnimationFrame(() => {
         if (root.current)
           reply("contrast", {
             checks: measureContrast(root.current, state, element),
-            message: `Measured ${state} state; other interaction states have not been checked.`,
           });
       });
   };
@@ -248,31 +583,37 @@ export function StudioPreviewClient() {
         ref={root}
         preset={c.ui}
         theme={c.theme === "native" ? undefined : c.theme}
-        mode={c.mode}
+        mode={mode}
         layout={c.layout}
         density={c.density}
         iconAssetBase={withBasePath("/vendor/ui-style-kit-icons/")}
         style={style}
         className="studio-render-root"
+        data-palette-color={effect?.role === "bg" ? "bg" : undefined}
         data-scenario-root
         data-website-type={model.preview.scenario}
-        onPointerOver={(e) => inspectState(e.target, "hover")}
-        onPointerDown={(e) => inspectState(e.target, "pressed")}
-        onFocus={(e) => inspectState(e.target, "focus")}
+        onPointerOver={(event) => inspectState(event.target, "hover")}
+        onPointerDown={(event) => inspectState(event.target, "pressed")}
+        onFocus={(event) => inspectState(event.target, "focus")}
       >
         <div ref={shell} data-preview-motion className="ly-pad-4">
-          <Layout.Wrapper measure={model.design.wrapper}>
+          <Layout.Wrapper
+            measure={model.design.wrapper}
+            data-preview-target="wrapper"
+          >
             <ScenarioRenderer
               key={model.preview.scenario}
-              model={model}
-              navigate={(screen) => {
-                setModel((current) =>
-                  current
-                    ? { ...current, preview: { ...current.preview, screen } }
-                    : current,
-                );
-                reply("screen", { screen });
-              }}
+              model={displayModel}
+              navigate={(screen) => reply("screen", { screen })}
+              paletteSample={
+                effect?.role && effect.target === "palette-sample" ? (
+                  <TemplatePaletteSample
+                    key={effect.role}
+                    model={displayModel}
+                    role={effect.role}
+                  />
+                ) : undefined
+              }
             />
           </Layout.Wrapper>
         </div>

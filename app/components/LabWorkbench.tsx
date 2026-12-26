@@ -17,7 +17,6 @@ import {
   Modal,
   Layout,
 } from "@sanderson-technology-enterprises/ste-usk-react";
-import { presets } from "@sanderson-technology-enterprises/motion-style-css";
 import {
   LAYOUT_PERSONALITIES,
   LAYOUT_RECIPES,
@@ -27,7 +26,6 @@ import {
   type UiPreset,
 } from "../data/catalog";
 import {
-  animationPreset,
   createDesignPlan,
   designDifferences,
   parseDesignPlan,
@@ -39,14 +37,27 @@ import {
   type VisualDesign,
 } from "../lib/design-plan";
 import { encodeVisualLink } from "../lib/design-sharing";
-import { previewModel } from "../lib/preview-protocol";
+import {
+  applyPreviewEdit,
+  previewModel,
+  type PreviewRenderModel,
+} from "../lib/preview-protocol";
 import {
   buildThemeExport,
   colorToHex,
   hexToChannels,
 } from "../lib/playground-options";
 import { configurationMarkup } from "../lib/configuration";
-import { MOTION_EASINGS } from "../lib/motion-settings";
+import {
+  STUDIO_COLOR_ROLES,
+  studioEffect,
+  studioScreenLabel,
+  type StudioColorRole,
+  type StudioControl,
+  type StudioInspection,
+  type StudioMotionControl,
+} from "../lib/studio-controls";
+import colorTokens from "../data/ui-color-tokens.json";
 import { withBasePath } from "../lib/site";
 import type { InspectorGroup } from "../lib/inspector-state";
 import { describeContrast, type ContrastCheck } from "../lib/contrast";
@@ -54,6 +65,12 @@ import { useDesignPlan } from "./DesignPlanProvider";
 import { WorkbenchInspector } from "./WorkbenchInspector";
 import { PreviewFrame, type PreviewFrameHandle } from "./studio/PreviewFrame";
 import { WebsiteTemplateGallery } from "./studio/WebsiteTemplateGallery";
+import { StudioGuide } from "./studio/StudioGuide";
+import {
+  StudioMotionControls,
+  StudioMotionPlayback,
+} from "./studio/StudioMotionControls";
+import { layoutPrimitives } from "./labs/LayoutExplorer";
 
 const DIRECTIONS = [
   {
@@ -92,6 +109,17 @@ const DIRECTIONS = [
     description: "Practical, precise structure.",
   },
 ] as const;
+/** Describes what the selected recipe does with actual sample regions. */
+const ARRANGEMENT_DETAILS: Record<(typeof LAYOUT_RECIPES)[number], string> = {
+  "app-shell": "Stacks navigation in a side rail beside the page.",
+  dashboard: "Groups navigation beside the main content and supporting panel.",
+  docs: "Keeps the header above a two-column reading layout.",
+  "list-detail": "Puts the main content beside a wider detail panel.",
+  "split-hero":
+    "Puts the headline and main action beside the supporting panel.",
+  gallery: "Gives the main content the full row with smaller items below.",
+  "card-grid": "Places the main and supporting content in equal-width panels.",
+};
 /** Gallery labels and representative native swatches for all published style presets. */
 const STYLE_DETAILS: Record<
   UiPreset,
@@ -179,12 +207,24 @@ const STYLE_DETAILS: Record<
   },
 };
 const SIMPLE_COLORS = ["primary", "accent", "bg", "surface", "text"] as const;
-const EXTRA_COLORS =
-  "surface-strong surface-soft text-muted border primary-hover primary-text secondary secondary-hover secondary-text accent-text success success-text warning warning-text danger danger-text link focus".split(
-    " ",
-  );
+const EXTRA_COLORS = (
+  Object.keys(STUDIO_COLOR_ROLES) as StudioColorRole[]
+).filter((role) => !(SIMPLE_COLORS as readonly string[]).includes(role));
+/** Keep the first-visit hint with local editor preferences. */
+const GUIDE_STORAGE_KEY = "ste-systems:studio-guide-seen:v1";
 const scopeOf = (design: VisualDesign) =>
   `${design.configuration.ui}:${design.configuration.theme}:${design.configuration.mode}`;
+
+/** Keep the most recent committed edits available during this editor session. */
+const VISUAL_HISTORY_LIMIT = 10;
+
+/** The visual states for comparison, undo, and redo. */
+interface StudioVisualEdit {
+  before: PreviewRenderModel;
+  after: PreviewRenderModel;
+  control: StudioControl;
+  summary: string;
+}
 
 /** Downloads a frozen client artifact without requiring an account or server. */
 function download(
@@ -206,7 +246,7 @@ function download(
 
 /**
  * Provides the guided client workflow while keeping durable choices in DesignPlan.
- * Appearance owns icon family, treatment, and their scoped reset; Effects owns motion and elevation.
+ * Preview instructions stay with the editor while the plan stores durable choices.
  */
 export function LabWorkbench() {
   const {
@@ -216,7 +256,6 @@ export function LabWorkbench() {
     notice,
     canUndo,
     update,
-    updateDesign,
     open,
     undo,
     announce,
@@ -229,17 +268,160 @@ export function LabWorkbench() {
   const [contrast, setContrast] = useState<ContrastCheck[]>([]);
   const [compare, setCompare] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
+  const [expandedPlayback, setExpandedPlayback] = useState(false);
   const [briefImage, setBriefImage] = useState("");
   const [briefPlan, setBriefPlan] = useState<DesignPlan | null>(null);
   const [shareLink, setShareLink] = useState("");
   const [advancedColors, setAdvancedColors] = useState(false);
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [wideSample, setWideSample] = useState(false);
+  const wideReturn = useRef<HTMLButtonElement>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [showGuidePrompt, setShowGuidePrompt] = useState(false);
+  const [guideTip, setGuideTip] = useState<{
+    control: StudioControl;
+    tip: string;
+  }>();
+  const [guidedPanel, setGuidedPanel] = useState<{
+    group: InspectorGroup;
+    field: string;
+    sequence: number;
+  }>();
+  const guideButton = useRef<HTMLButtonElement>(null);
+  const [inspection, setInspection] = useState<StudioInspection>();
+  const inspectionSequence = useRef(0);
+  const pendingTextEdits = useRef(new Map<StudioControl, PreviewRenderModel>());
+  const [editHistory, setEditHistory] = useState<{
+    edits: StudioVisualEdit[];
+    applied: number;
+  }>({ edits: [], applied: 0 });
+  const lastEdit = editHistory.edits[editHistory.applied - 1];
+  const [showBefore, setShowBefore] = useState(false);
+  const showingWideSample = wideSample && !expandedPlayback;
+  const showWideFeedback =
+    !expandedPlayback && !wideSample && lastEdit?.control === "width";
+  const afterColors = useRef<Partial<Record<StudioColorRole, string>>>({});
+  const [playbackTarget, setPlaybackTarget] =
+    useState<StudioMotionControl>("motionEntrance");
+  const [lastPlayback, setLastPlayback] = useState<StudioMotionControl>();
+  const lastMotionField = useRef<HTMLElement | null>(null);
+  const expandedBack = useRef<HTMLButtonElement>(null);
+  const returnFromPlayback = useRef<
+    { focus: HTMLElement; inspection?: StudioInspection } | undefined
+  >(undefined);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try {
+        setShowGuidePrompt(localStorage.getItem(GUIDE_STORAGE_KEY) !== "seen");
+      } catch {
+        setShowGuidePrompt(true);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  /** Persist only the dismissal of the onboarding prompt. */
+  const acknowledgeGuide = () => {
+    setShowGuidePrompt(false);
+    try {
+      localStorage.setItem(GUIDE_STORAGE_KEY, "seen");
+    } catch {
+      // The guide remains available during this editing session.
+    }
+  };
+
+  /** Keep the guide available from the toolbar after its first-visit prompt. */
+  const toggleGuide = () => {
+    acknowledgeGuide();
+    setGuideOpen((open) => !open);
+  };
+
+  /** Dismiss a completed exercise while leaving focus on its editor control. */
+  const completeGuideStep = (control: StudioControl) => {
+    setGuideTip((step) => (step?.control === control ? undefined : step));
+  };
+  /** Route a committed edit to its sample target while focus stays in the editor. */
+  const inspect = (
+    control: StudioControl,
+    options: Omit<StudioInspection, "control" | "sequence"> = {},
+  ) => {
+    setInspection({
+      control,
+      sequence: ++inspectionSequence.current,
+      ...options,
+    });
+  };
+
+  /** Start fresh history when the editor restores or opens a different plan. */
+  const clearVisualHistory = () => {
+    setEditHistory({ edits: [], applied: 0 });
+    setShowBefore(false);
+    pendingTextEdits.current.clear();
+  };
   const frame = useRef<PreviewFrameHandle>(null);
   const full = useRef<HTMLDivElement>(null);
   const fullOpener = useRef<HTMLButtonElement>(null);
+
+  /** Replay the existing collection at the expanded preview's temporary fit. */
+  const playExpandedStagger = () => {
+    setLastPlayback("motionStagger");
+    inspect("motionStagger", { play: true, fitStagger: true });
+  };
+
+  /** Expand the live frame before starting Stagger and remember the last timing field. */
+  const openExpandedPlayback = (opener: HTMLButtonElement) => {
+    const workbench = opener.closest("#workbench");
+    const previous = {
+      focus: lastMotionField.current?.isConnected
+        ? lastMotionField.current
+        : opener,
+      inspection,
+    };
+    returnFromPlayback.current = previous;
+    setExpandedPlayback(true);
+    requestAnimationFrame(() => {
+      if (returnFromPlayback.current !== previous) return;
+      workbench?.scrollIntoView({ block: "start", behavior: "instant" });
+      expandedBack.current?.focus({ preventScroll: true });
+      playExpandedStagger();
+    });
+  };
+
+  /** Restore the editor view and return to the control used before playback. */
+  const closeExpandedPlayback = () => {
+    const previous = returnFromPlayback.current;
+    if (!previous) return;
+    returnFromPlayback.current = undefined;
+    frame.current?.stop();
+    setExpandedPlayback(false);
+    setInspection(
+      previous.inspection && {
+        ...previous.inspection,
+        play: false,
+        suppressAutoMotion: true,
+      },
+    );
+    requestAnimationFrame(() => {
+      const field =
+        previous.focus.isConnected && previous.focus.getClientRects().length
+          ? previous.focus
+          : undefined;
+      const launcher = document.getElementById("studio-play-larger");
+      const target =
+        field ??
+        (launcher?.getClientRects().length
+          ? launcher
+          : document.getElementById("studio-play-animation"));
+      target?.focus();
+    });
+  };
   const completeTemplateChoice = (id: string) => {
+    setWideSample(false);
+    setGuideTip(undefined);
+    clearVisualHistory();
     chooseTemplate(id);
+    inspect("template");
     setCompare(false);
     requestAnimationFrame(() => document.getElementById("lab-title")?.focus());
   };
@@ -267,14 +449,112 @@ export function LabWorkbench() {
     };
   }, []);
   const model = useMemo(() => previewModel(plan), [plan]);
+  const beforeModel = useMemo(
+    () =>
+      showBefore && lastEdit
+        ? previewModel(applyPreviewEdit(plan, lastEdit.after, lastEdit.before))
+        : undefined,
+    [showBefore, lastEdit, plan],
+  );
   const design = plan.design,
     config = design.configuration;
+
+  /** Record a committed visual edit without adding comparison state to the plan. */
+  const rememberEdit = (
+    before: PreviewRenderModel,
+    after: PreviewRenderModel,
+    control: StudioControl,
+    summary?: string,
+  ) => {
+    if (
+      !designDifferences(before.design, after.design).length &&
+      JSON.stringify(before.copy) === JSON.stringify(after.copy)
+    )
+      return;
+    const effect = studioEffect(
+      control,
+      after.preview.scenario,
+      after.preview.screen,
+      after.design.primitive.primitive,
+    );
+    const edit = {
+      before,
+      after,
+      control,
+      summary: summary ?? `${effect.label} updated.`,
+    };
+    setEditHistory(({ edits, applied }) => {
+      const first = Math.max(0, applied - VISUAL_HISTORY_LIMIT + 1);
+      const next = [...edits.slice(first, applied), edit];
+      return { edits: next, applied: next.length };
+    });
+    setShowBefore(false);
+    completeGuideStep(control);
+  };
+
+  /** Use the provider's current plan to capture an exact before and after pair. */
+  const commitVisualEdit = (
+    control: StudioControl,
+    change: (current: DesignPlan) => DesignPlan,
+    summary?: string,
+  ) => {
+    const revisions: {
+      before?: PreviewRenderModel;
+      after?: PreviewRenderModel;
+    } = {};
+    update((current) => {
+      revisions.before = previewModel(current);
+      const next = change(current);
+      revisions.after = previewModel(next);
+      return next;
+    });
+    if (revisions.before && revisions.after)
+      rememberEdit(revisions.before, revisions.after, control, summary);
+    inspect(control);
+  };
+
+  /** Apply editable design settings while preserving the provider's portable plan semantics. */
+  const editDesign = (
+    patch: Partial<VisualDesign>,
+    control: StudioControl,
+    summary?: string,
+  ) => {
+    commitVisualEdit(
+      control,
+      (current) => ({
+        ...current,
+        favorite: null,
+        design: { ...current.design, ...patch },
+      }),
+      summary,
+    );
+  };
+
+  /** Update the portable motion settings and reveal the appropriate sample region. */
+  const changeMotion = (
+    change: Partial<VisualDesign["motion"]>,
+    effect: StudioMotionControl,
+    summary?: string,
+  ) => {
+    editDesign(
+      { motion: { ...design.motion, ...change } },
+      effect,
+      summary ?? "Motion settings updated.",
+    );
+    setPlaybackTarget(effect);
+  };
   const brief = briefPlan ?? plan;
   const scope = scopeOf(design),
     palette = design.palettes[scope];
   const prefix = config.theme === "native" ? getUiPrefix(config.ui) : "usk";
-  const configuration = (patch: Partial<typeof config>) =>
-    updateDesign({ configuration: { ...config, ...patch } });
+  /** Apply a shared-library configuration and identify its effect in the preview. */
+  const configuration = (
+    patch: Partial<typeof config>,
+    control: StudioControl,
+    summary?: string,
+  ) => {
+    editDesign({ configuration: { ...config, ...patch } }, control, summary);
+  };
   const project = (key: keyof DesignPlan["project"], value: string) =>
     update((p) => ({ ...p, project: { ...p.project, [key]: value } }));
   const preview = (patch: Partial<DesignPlan["preview"]>) =>
@@ -283,35 +563,48 @@ export function LabWorkbench() {
     update((p) => ({ ...p, notes: { ...p.notes, [key]: value } }));
   const resetSection = (section: "appearance" | "layout" | "animation") => {
     const defaults = createDesignPlan().design;
-    if (section === "appearance")
-      updateDesign({
-        configuration: {
-          ...config,
-          ui: defaults.configuration.ui,
-          theme: defaults.configuration.theme,
-          mode: defaults.configuration.mode,
+    if (section === "appearance") {
+      editDesign(
+        {
+          configuration: {
+            ...config,
+            ui: defaults.configuration.ui,
+            theme: defaults.configuration.theme,
+            mode: defaults.configuration.mode,
+          },
+          palettes: {},
+          iconPack: defaults.iconPack,
+          iconVariant: defaults.iconVariant,
         },
-        palettes: {},
-        iconPack: defaults.iconPack,
-        iconVariant: defaults.iconVariant,
-      });
-    if (section === "layout")
-      updateDesign({
-        configuration: {
-          ...config,
-          layout: defaults.configuration.layout,
-          recipe: defaults.configuration.recipe,
-          density: defaults.configuration.density,
+        "style",
+        "Appearance reset.",
+      );
+    }
+    if (section === "layout") {
+      editDesign(
+        {
+          configuration: {
+            ...config,
+            layout: defaults.configuration.layout,
+            recipe: defaults.configuration.recipe,
+            density: defaults.configuration.density,
+          },
+          wrapper: defaults.wrapper,
+          primitive: defaults.primitive,
         },
-        wrapper: defaults.wrapper,
-        primitive: defaults.primitive,
-      });
-    if (section === "animation") updateDesign({ motion: defaults.motion });
+        "arrangement",
+        "Page layout reset.",
+      );
+    }
+    if (section === "animation")
+      changeMotion(defaults.motion, "motionEntrance", "Animation reset.");
   };
-  const color = (role: string) => {
+  const color = (role: StudioColorRole) => {
     const token = `--${prefix}-${role}-rgb`,
       stored = palette?.variables[token];
     if (stored) return colorToHex(stored);
+    if (showBefore && afterColors.current[role])
+      return afterColors.current[role];
     const root = frame.current?.getRoot();
     try {
       if (root)
@@ -331,28 +624,88 @@ export function LabWorkbench() {
       )[role] ?? "#777777"
     );
   };
-  const setColor = (role: string, value: string) =>
-    update((p) => {
-      const key = scopeOf(p.design),
-        variables = {
-          ...p.design.palettes[key]?.variables,
-          [`--${prefix}-${role}-rgb`]: hexToChannels(value),
-        };
-      return {
-        ...p,
-        design: {
-          ...p.design,
-          palettes: {
-            ...p.design.palettes,
-            [key]: {
-              name: p.design.palettes[key]?.name || "My colors",
-              variables,
+
+  /** Switch the view while the editor's controls and exports keep the working design. */
+  const showEditSide = (before: boolean) => {
+    if (!lastEdit || before === showBefore) return;
+    if (before) {
+      afterColors.current = Object.fromEntries(
+        (Object.keys(STUDIO_COLOR_ROLES) as StudioColorRole[]).map((role) => [
+          role,
+          color(role),
+        ]),
+      );
+    }
+    setShowBefore(before);
+    const screen = studioEffect(
+      lastEdit.control,
+      model.preview.scenario,
+      model.preview.screen,
+      design.primitive.primitive,
+    ).screen;
+    inspect(lastEdit.control, {
+      comparisonScreen: screen,
+      suppressAutoMotion: true,
+    });
+  };
+
+  /** Move one edit through history and reveal the sample region it affects. */
+  const stepVisualHistory = (direction: "undo" | "redo") => {
+    const undoing = direction === "undo";
+    const index = editHistory.applied - (undoing ? 1 : 0);
+    const edit = editHistory.edits[index];
+    if (!edit || busy) return;
+    const { before, after, control } = edit;
+    const from = undoing ? after : before;
+    const to = undoing ? before : after;
+    const screen = studioEffect(
+      control,
+      model.preview.scenario,
+      model.preview.screen,
+      to.design.primitive.primitive,
+    ).screen;
+    update((current) => applyPreviewEdit(current, from, to));
+    setEditHistory({ ...editHistory, applied: index + (undoing ? 0 : 1) });
+    setShowBefore(false);
+    inspect(control, { comparisonScreen: screen, suppressAutoMotion: true });
+    announce(undoing ? "Visual edit undone." : "Visual edit redone.");
+  };
+
+  /** Share the undo action with the comparison and return focus to the preview toolbar. */
+  const revertLastEdit = () => {
+    stepVisualHistory("undo");
+    document
+      .getElementById("studio-sample-page")
+      ?.focus({ preventScroll: true });
+  };
+
+  const setColor = (role: StudioColorRole, value: string) => {
+    commitVisualEdit(
+      `color:${role}`,
+      (p) => {
+        const key = scopeOf(p.design),
+          variables = {
+            ...p.design.palettes[key]?.variables,
+            [`--${prefix}-${role}-rgb`]: hexToChannels(value),
+          };
+        return {
+          ...p,
+          design: {
+            ...p.design,
+            palettes: {
+              ...p.design.palettes,
+              [key]: {
+                name: p.design.palettes[key]?.name || "My colors",
+                variables,
+              },
             },
           },
-        },
-        favorite: null,
-      };
-    });
+          favorite: null,
+        };
+      },
+      `${STUDIO_COLOR_ROLES[role]} color set to ${value}.`,
+    );
+  };
   const handleFile = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
@@ -361,6 +714,8 @@ export function LabWorkbench() {
       if (file.size > 2 * 1024 * 1024)
         throw new Error("Design files must be smaller than 2 MiB.");
       const result = parseDesignPlan(await file.text());
+      clearVisualHistory();
+      setInspection(undefined);
       open(result.plan, `Design file opened. ${result.warnings.join(" ")}`);
     } catch (error) {
       announce(
@@ -443,11 +798,22 @@ export function LabWorkbench() {
       setFullscreen(true);
     }
   };
+
+  /** Treat the whole text edit as one preview comparison, even when the sample updates as it is typed. */
+  const commitTextEdit = (control: StudioControl) => {
+    const before = pendingTextEdits.current.get(control);
+    if (!before) return;
+    pendingTextEdits.current.delete(control);
+    rememberEdit(before, model, control);
+    inspect(control);
+  };
+
   const field = (
     label: string,
     value: string,
     onChange: (value: string) => void,
     multiline = false,
+    control?: StudioControl,
   ) =>
     multiline ? (
       <Form.TextArea
@@ -459,23 +825,51 @@ export function LabWorkbench() {
       />
     ) : (
       <Form.Input
+        id={control ? "studio-" + control : undefined}
         label={label}
         className="interactive-surface studio-field"
         value={value}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={(event) => {
+          if (control) {
+            if (!pendingTextEdits.current.has(control))
+              pendingTextEdits.current.set(control, model);
+            setShowBefore(false);
+          }
+          onChange(event.target.value);
+        }}
+        onBlur={() => control && commitTextEdit(control)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && control) commitTextEdit(control);
+        }}
       />
     );
   const select = (
     label: string,
     value: string,
-    choices: readonly (string | { value: string; label: string })[],
-    onChange: (value: string) => void,
+    choices: readonly (
+      string | { value: string; label: string; disabled?: boolean }
+    )[],
+    onChange: (value: string, summary: string) => void,
+    fieldClassName?: string,
+    id?: string,
   ) => (
     <Form.Select
       className="interactive-surface studio-field"
+      fieldClassName={fieldClassName}
+      id={id}
       label={label}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
+      onChange={(event) => {
+        const input = event.currentTarget;
+        const previous =
+          Array.from(input.options).find((option) => option.value === value)
+            ?.label ?? value;
+        const selected = input.selectedOptions[0];
+        onChange(
+          input.value,
+          `${label} changed from ${previous} to ${selected.label}.`,
+        );
+      }}
     >
       {choices.map((item) => {
         const choice =
@@ -483,37 +877,133 @@ export function LabWorkbench() {
             ? { value: item, label: item.replaceAll("-", " ") }
             : item;
         return (
-          <option key={choice.value} value={choice.value}>
+          <option
+            key={choice.value}
+            value={choice.value}
+            disabled={choice.disabled}
+          >
             {choice.label}
           </option>
         );
       })}
     </Form.Select>
   );
-  const colors = (roles: readonly string[]) => (
+  const acceptedColors =
+    config.theme === "native"
+      ? colorTokens.native[config.ui]
+      : colorTokens.shared;
+  const colors = (roles: readonly StudioColorRole[]) => (
     <div className="studio-colors">
-      {roles.map((role) => (
-        <div key={role} className="studio-color">
-          <Form.Input
-            className="interactive-surface"
-            label={`${role.replaceAll("-", " ")} color`}
-            type="color"
-            value={color(role)}
-            onChange={(event) => setColor(role, event.target.value)}
-          />
-          <code>{color(role)}</code>
+      {roles
+        .filter((role) =>
+          acceptedColors.includes("--" + prefix + "-" + role + "-rgb"),
+        )
+        .map((role) => (
+          <div key={role} className="studio-color">
+            <Form.Input
+              className="interactive-surface"
+              label={STUDIO_COLOR_ROLES[role] + " color"}
+              type="color"
+              value={color(role)}
+              onChange={(event) => setColor(role, event.target.value)}
+            />
+            <code>{color(role)}</code>
+          </div>
+        ))}
+    </div>
+  );
+  /** Expand the sample from an editor action and focus the preview's return control. */
+  const openWideSample = () => {
+    setWideSample(true);
+    inspect("width", { suppressAutoMotion: true });
+    requestAnimationFrame(() => wideReturn.current?.focus());
+  };
+
+  /** Restore the saved device viewport and resume focus on its selector. */
+  const returnToSelectedDevice = () => {
+    setWideSample(false);
+    inspect("device", { suppressAutoMotion: true });
+    const mobileDevice = document.getElementById("studio-device");
+    const deviceControl = mobileDevice?.getClientRects().length
+      ? mobileDevice
+      : document.getElementById(`studio-viewport-${plan.preview.device}`);
+    deviceControl?.focus();
+  };
+
+  const wideSampleAction = (
+    <Button variant="secondary" disabled={busy} onClick={openWideSample}>
+      View wide sample
+    </Button>
+  );
+  const editReview = !expandedPlayback && lastEdit && (
+    <div className="studio-last-edit" role="group" aria-label="Last edit">
+      {showWideFeedback && (
+        <div className="studio-width-feedback">
+          <p>Width limits can look the same on narrow screens.</p>
+          {wideSampleAction}
         </div>
-      ))}
+      )}
+      <p>{lastEdit.summary}</p>
+      <div className="studio-last-edit-actions">
+        <Button
+          variant={showBefore ? "primary" : "secondary"}
+          aria-pressed={showBefore}
+          disabled={busy}
+          onClick={() => showEditSide(true)}
+        >
+          Before
+        </Button>
+        <Button
+          variant={showBefore ? "secondary" : "primary"}
+          aria-pressed={!showBefore}
+          disabled={busy}
+          onClick={() => showEditSide(false)}
+        >
+          After
+        </Button>
+        {showBefore && (
+          <Button variant="ghost" disabled={busy} onClick={revertLastEdit}>
+            Revert this edit
+          </Button>
+        )}
+      </div>
     </div>
   );
   const controls = (group: InspectorGroup): ReactNode => (
-    <div className="studio-controls">
-      {group === "Preview" && (
+    <div
+      className="studio-controls"
+      onFocusCapture={
+        group === "Motion"
+          ? (event) => {
+              if (
+                event.target instanceof HTMLInputElement ||
+                event.target instanceof HTMLSelectElement
+              )
+                lastMotionField.current = event.target;
+            }
+          : undefined
+      }
+    >
+      {group === "Content" && (
         <>
-          <p>
-            Choose a sample site and explore how your design works. Sample
-            actions stay local.
-          </p>
+          {showGuidePrompt && (
+            <section className="studio-guide-prompt" aria-label="First visit">
+              <p>Make a change and follow its outline in the sample.</p>
+              <Button variant="secondary" onClick={toggleGuide}>
+                Start the walkthrough
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label="Dismiss walkthrough prompt"
+                onClick={() => {
+                  acknowledgeGuide();
+                  guideButton.current?.focus();
+                }}
+              >
+                Dismiss
+              </Button>
+            </section>
+          )}
           <p>
             <strong>Website type</strong>
             <br />
@@ -530,52 +1020,47 @@ export function LabWorkbench() {
                 ? ""
                 : plan.preview.scenario,
               [
-                { value: "", label: "Choose an additional example" },
+                {
+                  value: "",
+                  label: "Choose an additional example",
+                  disabled: true,
+                },
                 ...SCENARIOS.filter((item) => item.group !== "website").map(
                   (item) => ({ value: item.id, label: item.label }),
                 ),
               ],
               (value) => {
-                if (value)
-                  preview({
-                    scenario: value as DesignPlan["preview"]["scenario"],
-                    screen: SCENARIOS.find((item) => item.id === value)!
-                      .screens[0],
-                  });
+                if (!value) return;
+                clearVisualHistory();
+                inspect("template");
+                preview({
+                  scenario: value as DesignPlan["preview"]["scenario"],
+                  screen: SCENARIOS.find((item) => item.id === value)!
+                    .screens[0],
+                });
               },
             )}
           </details>
-          {select(
-            "Screen",
-            plan.preview.screen,
-            SCENARIOS.find((item) => item.id === plan.preview.scenario)!
-              .screens,
-            (screen) => preview({ screen }),
-          )}
-          <h3>Your website</h3>
-          {field("Business name", plan.project.name, (value) =>
-            project("name", value),
+          {field(
+            "Business name",
+            plan.project.name,
+            (value) => project("name", value),
+            false,
+            "name",
           )}
           {field(
             "Headline",
             plan.project.headline,
             (value) => project("headline", value),
-            true,
-          )}
-          {field("Main action", plan.project.action, (value) =>
-            project("action", value),
+            false,
+            "headline",
           )}
           {field(
-            "Website purpose",
-            plan.project.purpose,
-            (value) => project("purpose", value),
-            true,
-          )}
-          {field(
-            "Who is it for?",
-            plan.project.audience,
-            (value) => project("audience", value),
-            true,
+            "Main action",
+            plan.project.action,
+            (value) => project("action", value),
+            false,
+            "action",
           )}
         </>
       )}
@@ -586,7 +1071,8 @@ export function LabWorkbench() {
             "Visual style",
             config.ui,
             UI_PRESETS.map((item) => ({ value: item.id, label: item.label })),
-            (ui) => configuration({ ui: ui as typeof config.ui }),
+            (ui, summary) =>
+              configuration({ ui: ui as typeof config.ui }, "style", summary),
           )}
           {select(
             "Palette",
@@ -598,13 +1084,23 @@ export function LabWorkbench() {
                 label: theme.replaceAll("-", " "),
               })),
             ],
-            (theme) => configuration({ theme: theme as typeof config.theme }),
+            (theme, summary) =>
+              configuration(
+                { theme: theme as typeof config.theme },
+                "palette",
+                summary,
+              ),
           )}
           {select(
             "Display mode",
             config.mode,
             ["light", "dark", "contrast"],
-            (mode) => configuration({ mode: mode as typeof config.mode }),
+            (mode, summary) =>
+              configuration(
+                { mode: mode as typeof config.mode },
+                "mode",
+                summary,
+              ),
           )}
           <h3>Starting directions</h3>
           <div className="studio-directions">
@@ -613,11 +1109,15 @@ export function LabWorkbench() {
                 variant="secondary"
                 key={item.name}
                 onClick={() =>
-                  configuration({
-                    ui: item.ui,
-                    theme: item.theme,
-                    recipe: item.recipe,
-                  })
+                  configuration(
+                    {
+                      ui: item.ui,
+                      theme: item.theme,
+                      recipe: item.recipe,
+                    },
+                    "style",
+                    `${item.name} starting direction applied.`,
+                  )
                 }
               >
                 <strong>{item.name}</strong>
@@ -645,32 +1145,25 @@ export function LabWorkbench() {
                 label: item.label,
               })),
             ],
-            (value) =>
-              updateDesign({ iconPack: value as typeof design.iconPack }),
+            (value, summary) =>
+              editDesign(
+                { iconPack: value as typeof design.iconPack },
+                "icons",
+                summary,
+              ),
           )}
           {select(
             "Icon treatment",
             design.iconVariant,
             ["themed", "monochrome"],
-            (value) =>
-              updateDesign({ iconVariant: value as typeof design.iconVariant }),
+            (value, summary) =>
+              editDesign(
+                { iconVariant: value as typeof design.iconVariant },
+                "icons",
+                summary,
+              ),
           )}
           <h3>Colors</h3>
-          {field("Palette name", palette?.name || "My colors", (value) =>
-            update((p) => ({
-              ...p,
-              design: {
-                ...p.design,
-                palettes: {
-                  ...p.design.palettes,
-                  [scope]: {
-                    name: value,
-                    variables: p.design.palettes[scope]?.variables || {},
-                  },
-                },
-              },
-            })),
-          )}
           {colors(SIMPLE_COLORS)}
           <Button
             variant="secondary"
@@ -712,33 +1205,36 @@ export function LabWorkbench() {
               "full",
               "breakout",
             ],
-            (value) =>
-              updateDesign({ wrapper: value as typeof design.wrapper }),
+            (value, summary) =>
+              editDesign(
+                { wrapper: value as typeof design.wrapper },
+                "width",
+                summary,
+              ),
+          )}
+          {!wideSample && !showWideFeedback && (
+            <>
+              <p>
+                View the sample at 2048 px to compare wider measures and
+                arrangements.
+              </p>
+              {wideSampleAction}
+            </>
           )}
           {select(
             "Page arrangement",
             config.recipe || "split-hero",
             LAYOUT_RECIPES,
-            (value) => configuration({ recipe: value as typeof config.recipe }),
+            (value, summary) =>
+              configuration(
+                { recipe: value as typeof config.recipe },
+                "arrangement",
+                summary,
+              ),
+            undefined,
+            "studio-page-arrangement",
           )}
-          <div className="studio-arrangements">
-            {LAYOUT_RECIPES.map((item) => (
-              <Button
-                variant="secondary"
-                key={item}
-                className="studio-arrangement"
-                aria-pressed={config.recipe === item}
-                onClick={() => configuration({ recipe: item })}
-              >
-                <span className="studio-arrangement-art" aria-hidden="true">
-                  <i />
-                  <i />
-                  <i />
-                </span>
-                {item.replaceAll("-", " ")}
-              </Button>
-            ))}
-          </div>
+          <p>{ARRANGEMENT_DETAILS[config.recipe || "split-hero"]}</p>
           {select(
             "Spacing",
             config.density || "normal",
@@ -747,54 +1243,48 @@ export function LabWorkbench() {
               { value: "normal", label: "Comfortable" },
               { value: "spacious", label: "Spacious" },
             ],
-            (value) =>
-              configuration({ density: value as typeof config.density }),
+            (value, summary) =>
+              configuration(
+                { density: value as typeof config.density },
+                "spacing",
+                summary,
+              ),
           )}
           <details>
             <summary className="interactive-surface">
               Advanced layout geometry
             </summary>
+            <p>
+              Layout personality adjusts spacing and proportions in the selected
+              arrangement. Primitive changes the layout of the outlined section.
+            </p>
             {select(
               "Layout personality",
               config.layout,
               LAYOUT_PERSONALITIES,
-              (value) =>
-                configuration({ layout: value as typeof config.layout }),
+              (value, summary) =>
+                configuration(
+                  { layout: value as typeof config.layout },
+                  "personality",
+                  summary,
+                ),
             )}
             {select(
               "Primitive",
               design.primitive.primitive,
-              [
-                "grid",
-                "stack",
-                "cluster",
-                "sidebar",
-                "mosaic",
-                "split",
-                "panes",
-                "media",
-                "reel",
-                "frame",
-                "page",
-                "header",
-                "footer",
-                "main",
-                "section",
-                "surface",
-                "readable",
-                "center",
-                "cover",
-                "switcher",
-                "action-bar",
-                "scroll",
-              ],
-              (value) =>
-                updateDesign({
-                  primitive: {
-                    ...design.primitive,
-                    primitive: value as typeof design.primitive.primitive,
+              Object.keys(layoutPrimitives),
+              (value, summary) => {
+                editDesign(
+                  {
+                    primitive: {
+                      ...design.primitive,
+                      primitive: value as typeof design.primitive.primitive,
+                    },
                   },
-                }),
+                  "primitive",
+                  summary,
+                );
+              },
             )}
           </details>
           <Button onClick={() => resetSection("layout")}>
@@ -802,142 +1292,38 @@ export function LabWorkbench() {
           </Button>
         </>
       )}
-      {group === "Effects" && (
+      {group === "Motion" && (
+        <StudioMotionControls
+          motion={design.motion}
+          onChange={changeMotion}
+          playbackTarget={playbackTarget}
+          onTarget={setPlaybackTarget}
+          onReset={() => resetSection("animation")}
+        />
+      )}
+      {group === "Interactions" && (
         <>
-          <p>Set the energy of the design. Reduced motion is respected.</p>
-          <div className="studio-row">
-            {(["none", "subtle", "expressive"] as const).map((name) => (
-              <Button
-                key={name}
-                variant={
-                  JSON.stringify(design.motion) ===
-                  JSON.stringify(animationPreset(name))
-                    ? "primary"
-                    : "secondary"
-                }
-                onClick={() => updateDesign({ motion: animationPreset(name) })}
-              >
-                {name[0].toUpperCase() + name.slice(1)}
-              </Button>
-            ))}
-          </div>
-          <Button
-            variant="secondary"
-            onClick={() =>
-              updateDesign({
-                motion: {
-                  ...design.motion,
-                  enabled: true,
-                  entrance: presets[Math.floor(Math.random() * presets.length)],
-                  exit: presets[Math.floor(Math.random() * presets.length)],
-                  direction: (["up", "down", "left", "right"] as const)[
-                    Math.floor(Math.random() * 4)
-                  ],
-                },
-              })
-            }
-          >
-            Surprise me
-          </Button>
-          <h3>Animation playback</h3>
-          <div className="studio-row">
-            {(["in", "out", "stagger", "cancel", "restore"] as const).map(
-              (phase) => (
-                <Button
-                  key={phase}
-                  variant="secondary"
-                  onClick={() => frame.current?.play(phase)}
-                >
-                  {phase}
-                </Button>
-              ),
-            )}
-          </div>
-          <details>
-            <summary className="interactive-surface">
-              Advanced animation · {presets.length} effects
-            </summary>
-            <Form.Checkbox
-              className="interactive-surface"
-              label="Animate design changes"
-              checked={design.motion.animateConfigurationChanges}
-              onChange={(event) =>
-                updateDesign({
-                  motion: {
-                    ...design.motion,
-                    animateConfigurationChanges: event.target.checked,
-                  },
-                })
-              }
-            />
-            {select(
-              "Entrance effect",
-              design.motion.entrance,
-              presets,
-              (value) =>
-                updateDesign({
-                  motion: {
-                    ...design.motion,
-                    entrance: value as typeof design.motion.entrance,
-                  },
-                }),
-            )}
-            {select("Exit effect", design.motion.exit, presets, (value) =>
-              updateDesign({
-                motion: {
-                  ...design.motion,
-                  exit: value as typeof design.motion.exit,
-                },
-              }),
-            )}
-            {select(
-              "Direction",
-              design.motion.direction,
-              ["up", "down", "left", "right"],
-              (value) =>
-                updateDesign({
-                  motion: {
-                    ...design.motion,
-                    direction: value as typeof design.motion.direction,
-                  },
-                }),
-            )}
-            {select("Easing", design.motion.easing, MOTION_EASINGS, (value) =>
-              updateDesign({
-                motion: {
-                  ...design.motion,
-                  easing: value as typeof design.motion.easing,
-                },
-              }),
-            )}
-            {(["duration", "delay", "interval"] as const).map((key) => (
-              <Form.Input
-                className="interactive-surface"
-                key={key}
-                label={`${key[0].toUpperCase() + key.slice(1)} (ms)`}
-                type="number"
-                min="0"
-                max="60000"
-                value={design.motion[key]}
-                onChange={(event) =>
-                  updateDesign({
-                    motion: {
-                      ...design.motion,
-                      [key]: Number(event.target.value),
-                    },
-                  })
-                }
-              />
-            ))}
-          </details>
-          <h3>Interaction and elevation</h3>
           {select(
             "Hover strength",
             design.intensity,
             ["none", "subtle", "balanced", "strong"],
-            (value) =>
-              updateDesign({ intensity: value as typeof design.intensity }),
+            (value, summary) =>
+              editDesign(
+                { intensity: value as typeof design.intensity },
+                "hover",
+                summary,
+              ),
           )}
+          <p>
+            Hover over the outlined action, or use the demonstration on a touch
+            screen.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => inspect("hover", { play: true })}
+          >
+            Show hover on the sample
+          </Button>
           {select(
             "Elevation",
             String(design.level),
@@ -945,18 +1331,20 @@ export function LabWorkbench() {
               { value: "mixed", label: "Show all three levels" },
               ...([1, 2, 3] as const).map((level) => ({
                 value: String(level),
-                label: `Level ${level}`,
+                label: "Level " + level,
               })),
             ],
-            (value) =>
-              updateDesign({
-                level:
-                  value === "mixed" ? "mixed" : (Number(value) as 1 | 2 | 3),
-              }),
+            (value, summary) => {
+              editDesign(
+                {
+                  level:
+                    value === "mixed" ? "mixed" : (Number(value) as 1 | 2 | 3),
+                },
+                "elevation",
+                summary,
+              );
+            },
           )}
-          <Button onClick={() => resetSection("animation")}>
-            Reset animation
-          </Button>
         </>
       )}
       {group === "Compare" && (
@@ -1000,6 +1388,7 @@ export function LabWorkbench() {
                   <Button
                     variant="secondary"
                     onClick={() => {
+                      clearVisualHistory();
                       update((p) => selectAlternative(p, key));
                       setCompare(false);
                     }}
@@ -1034,7 +1423,7 @@ export function LabWorkbench() {
           )}
         </>
       )}
-      {group === "Review and save" && (
+      {group === "Save and export" && (
         <>
           <p>
             Review your choices and bring a complete preference brief to your
@@ -1050,6 +1439,31 @@ export function LabWorkbench() {
             {config.ui} · {config.theme} · {config.recipe} · {design.wrapper}{" "}
             width
           </p>
+          <h3>Project brief</h3>
+          {field(
+            "Website purpose",
+            plan.project.purpose,
+            (value) => project("purpose", value),
+            true,
+          )}
+          {field("Who is it for?", plan.project.audience, (value) =>
+            project("audience", value),
+          )}
+          {field("Palette name", palette?.name || "My colors", (value) =>
+            update((p) => ({
+              ...p,
+              design: {
+                ...p.design,
+                palettes: {
+                  ...p.design.palettes,
+                  [scope]: {
+                    name: value,
+                    variables: p.design.palettes[scope]?.variables || {},
+                  },
+                },
+              },
+            })),
+          )}
           {field(
             "What you like",
             plan.notes.likes,
@@ -1160,7 +1574,15 @@ export function LabWorkbench() {
             >
               Download starter markup
             </Button>
-            <Button variant="secondary" onClick={undo} disabled={!canUndo}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                clearVisualHistory();
+                undo();
+                inspect("style");
+              }}
+              disabled={!canUndo}
+            >
               Undo
             </Button>
             <Button
@@ -1223,9 +1645,24 @@ export function LabWorkbench() {
             )}
           </div>
           {ready && hasDraft && !pickerMode && (
-            <Button variant="secondary" onClick={() => showTemplates()}>
-              Change website type
-            </Button>
+            <Layout.Cluster gap={2} className="studio-entry-actions">
+              <Button
+                variant="secondary"
+                aria-label="Change website type"
+                onClick={() => showTemplates()}
+              >
+                Website type
+              </Button>
+              <Button
+                ref={guideButton}
+                variant="secondary"
+                aria-expanded={guideOpen}
+                aria-controls={guideOpen ? "studio-guide" : undefined}
+                onClick={toggleGuide}
+              >
+                Guide
+              </Button>
+            </Layout.Cluster>
           )}
         </InterfaceRoot>
       </header>
@@ -1319,7 +1756,7 @@ export function LabWorkbench() {
                           <Button
                             variant="secondary"
                             onClick={() => {
-                              configuration({ ui: item.id });
+                              configuration({ ui: item.id }, "style");
                               setGalleryOpen(false);
                             }}
                             aria-pressed={config.ui === item.id}
@@ -1348,89 +1785,289 @@ export function LabWorkbench() {
                   )}
                 </Modal>
               </InterfaceRoot>
+              {guideOpen && (
+                <StudioGuide
+                  onStep={({ group, field, control, tip }) => {
+                    if (group === "Motion") setPlaybackTarget("motionEntrance");
+                    setGuidedPanel((previous) => ({
+                      group,
+                      field,
+                      sequence: (previous?.sequence ?? 0) + 1,
+                    }));
+                    setGuideTip({ control, tip });
+                    setGuideOpen(false);
+                  }}
+                  onClose={() => {
+                    setGuideOpen(false);
+                    guideButton.current?.focus();
+                  }}
+                />
+              )}
               <WorkbenchInspector
                 controls={controls}
-                mobileAction={
-                  <Button
-                    aria-label="Change website type"
-                    variant="secondary"
-                    onClick={() => showTemplates()}
-                  >
-                    Website type
-                  </Button>
-                }
+                guidedPanel={guidedPanel}
+                expandedPlayback={expandedPlayback}
               >
-                <InterfaceRoot
-                  preset="minimal-saas"
-                  theme="midnight-gold"
-                  mode="dark"
-                  iconAssetBase={withBasePath("/vendor/ui-style-kit-icons/")}
-                  className="studio-canvas"
-                  ref={full}
-                >
-                  <div className="studio-toolbar">
-                    <div
-                      className="studio-device-controls"
-                      role="group"
-                      aria-label="Preview viewport"
-                    >
-                      {(["fit", "desktop", "tablet", "phone"] as const).map(
-                        (device) => (
-                          <Button
-                            key={device}
-                            variant={
-                              plan.preview.device === device
-                                ? "primary"
-                                : "secondary"
-                            }
-                            aria-label={`${device[0].toUpperCase() + device.slice(1)} preview`}
-                            onClick={() => preview({ device })}
-                          >
-                            {device}
-                          </Button>
-                        ),
+                {(mobileSettings, activeGroup) => (
+                  <>
+                    <InterfaceRoot
+                      preset="minimal-saas"
+                      theme="midnight-gold"
+                      mode="dark"
+                      iconAssetBase={withBasePath(
+                        "/vendor/ui-style-kit-icons/",
                       )}
-                    </div>
-                    <Button
-                      ref={fullOpener}
-                      variant="secondary"
-                      onClick={() => void toggleFull()}
+                      className="studio-canvas"
+                      ref={full}
+                      role={expandedPlayback ? "region" : undefined}
+                      aria-label={
+                        expandedPlayback ? "Expanded playback" : undefined
+                      }
+                      onKeyDown={
+                        expandedPlayback
+                          ? (event) => {
+                              if (event.key === "Escape") {
+                                event.preventDefault();
+                                closeExpandedPlayback();
+                              }
+                            }
+                          : undefined
+                      }
                     >
-                      {fullscreen ? "Exit fullscreen" : "Fullscreen preview"}
-                    </Button>
-                  </div>
-                  <PreviewFrame
-                    ref={frame}
-                    model={model}
-                    onScreenChange={(screen) => preview({ screen })}
-                    onContrast={setContrast}
-                    onReport={announce}
-                    onFocusBeforeExit={() => fullOpener.current?.focus()}
-                  />
-                  <p className="studio-canvas-help">
-                    Interactive sample. Nothing sends messages, places orders,
-                    books appointments, or approves a design.
-                  </p>
-                </InterfaceRoot>
-                {compare && plan.alternatives.A && plan.alternatives.B && (
-                  <div className="studio-compare-canvas">
-                    <h2>Compare options on the same screen and device</h2>
-                    <div className="studio-compare-grid">
-                      {(["A", "B"] as const).map((key) => (
-                        <section key={key}>
-                          <h3>{plan.alternatives[key]!.name}</h3>
-                          <PreviewFrame
-                            readOnly
-                            model={{
-                              ...model,
-                              design: plan.alternatives[key]!.design,
+                      {showingWideSample && (
+                        <div className="studio-wide-view">
+                          <span>Wide sample (2048 px)</span>
+                          <Button
+                            ref={wideReturn}
+                            variant="secondary"
+                            size="sm"
+                            disabled={busy}
+                            onClick={returnToSelectedDevice}
+                          >
+                            Return to selected device
+                          </Button>
+                        </div>
+                      )}
+                      <div className="studio-toolbar">
+                        {select(
+                          "Sample page",
+                          plan.preview.screen,
+                          SCENARIOS.find(
+                            (entry) => entry.id === plan.preview.scenario,
+                          )!.screens.map((screen) => ({
+                            value: screen,
+                            label: studioScreenLabel(screen),
+                          })),
+                          (screen) => {
+                            preview({ screen });
+                            inspect("screen");
+                          },
+                          "studio-page-control",
+                          "studio-sample-page",
+                        )}
+                        <div
+                          className="studio-device-controls"
+                          role="group"
+                          aria-label="Preview viewport"
+                        >
+                          {(["fit", "desktop", "tablet", "phone"] as const).map(
+                            (device) => (
+                              <Button
+                                key={device}
+                                id={`studio-viewport-${device}`}
+                                variant={
+                                  plan.preview.device === device
+                                    ? "primary"
+                                    : "secondary"
+                                }
+                                aria-label={`${device[0].toUpperCase() + device.slice(1)} preview`}
+                                aria-pressed={plan.preview.device === device}
+                                onClick={() => {
+                                  setWideSample(false);
+                                  preview({ device });
+                                  inspect("device");
+                                }}
+                              >
+                                {device}
+                              </Button>
+                            ),
+                          )}
+                        </div>
+                        {select(
+                          "Device",
+                          plan.preview.device,
+                          ["fit", "desktop", "tablet", "phone"].map(
+                            (device) => ({
+                              value: device,
+                              label: studioScreenLabel(device),
+                            }),
+                          ),
+                          (value) => {
+                            setWideSample(false);
+                            preview({
+                              device: value as DesignPlan["preview"]["device"],
+                            });
+                            inspect("device");
+                          },
+                          "studio-mobile-device",
+                          "studio-device",
+                        )}
+                        <div className="studio-settings-slot">
+                          {mobileSettings}
+                        </div>
+                        <div className="studio-fullscreen-slot">
+                          <Button
+                            ref={fullOpener}
+                            variant="secondary"
+                            size="sm"
+                            aria-label={
+                              fullscreen
+                                ? "Exit fullscreen"
+                                : "Fullscreen preview"
+                            }
+                            onClick={() => void toggleFull()}
+                          >
+                            {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+                          </Button>
+                        </div>
+                      </div>
+                      {!expandedPlayback && activeGroup === "Motion" && (
+                        <StudioMotionPlayback
+                          target={playbackTarget}
+                          onTarget={setPlaybackTarget}
+                          lastPlayback={lastPlayback}
+                          onPlay={(control) => {
+                            completeGuideStep(control);
+                            setPlaybackTarget(control);
+                            setLastPlayback(control);
+                            inspect(control, { play: true });
+                          }}
+                          onStop={() => frame.current?.stop()}
+                          onExpand={
+                            fullscreen ? undefined : openExpandedPlayback
+                          }
+                        />
+                      )}
+                      {expandedPlayback && (
+                        <div className="studio-expanded-actions">
+                          <Button onClick={playExpandedStagger}>
+                            Replay stagger
+                          </Button>
+                          <Button
+                            ref={expandedBack}
+                            variant="secondary"
+                            onClick={closeExpandedPlayback}
+                          >
+                            Back to settings
+                          </Button>
+                        </div>
+                      )}
+                      <PreviewFrame
+                        key="working-sample"
+                        ref={frame}
+                        model={model}
+                        beforeModel={beforeModel}
+                        wideSample={showingWideSample}
+                        expandedPlayback={expandedPlayback}
+                        inspection={inspection}
+                        onReturn={() => {
+                          setInspection(undefined);
+                          document
+                            .getElementById("studio-sample-page")
+                            ?.focus({ preventScroll: true });
+                        }}
+                        onScreenChange={(screen) => {
+                          setInspection(undefined);
+                          preview({ screen });
+                        }}
+                        onContrast={setContrast}
+                        onReport={announce}
+                      >
+                        <span role="status" className="ly-visually-hidden">
+                          {lastEdit?.summary}
+                        </span>
+                        {editReview}
+                      </PreviewFrame>
+                      {!expandedPlayback && guideTip && (
+                        <div className="studio-guide-tip">
+                          <p role="status">{guideTip.tip}</p>
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              setGuideTip(undefined);
+                              guideButton.current?.focus();
                             }}
-                            title={`Option ${key} preview`}
-                          />
-                        </section>
-                      ))}
-                    </div>
-                  </div>
+                          >
+                            Dismiss tip
+                          </Button>
+                        </div>
+                      )}
+                      {!expandedPlayback && editHistory.edits.length > 0 && (
+                        <div
+                          className="studio-edit-history"
+                          role="group"
+                          aria-label="Visual edit history"
+                        >
+                          <div className="studio-last-edit-actions">
+                            <Button
+                              variant="secondary"
+                              aria-label="Undo visual edit"
+                              aria-disabled={busy || editHistory.applied === 0}
+                              onClick={() => stepVisualHistory("undo")}
+                            >
+                              Undo
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              aria-label="Redo visual edit"
+                              aria-disabled={
+                                busy ||
+                                editHistory.applied === editHistory.edits.length
+                              }
+                              onClick={() => stepVisualHistory("redo")}
+                            >
+                              Redo
+                            </Button>
+                          </div>
+                          <details>
+                            <summary>Recent edits</summary>
+                            <ol>
+                              {editHistory.edits.map((edit, index) => (
+                                <li key={edit.before.revision}>
+                                  {edit.summary}
+                                  {index >= editHistory.applied && " Undone."}
+                                </li>
+                              ))}
+                            </ol>
+                          </details>
+                        </div>
+                      )}
+                      <p className="studio-canvas-help">
+                        Interactive sample. Nothing sends messages, places
+                        orders, books appointments, or approves a design.
+                      </p>
+                    </InterfaceRoot>
+                    {compare && plan.alternatives.A && plan.alternatives.B && (
+                      <div className="studio-compare-canvas">
+                        <h2>Compare options on the same screen and device</h2>
+                        <div className="studio-compare-grid">
+                          {(["A", "B"] as const).map((key) => (
+                            <section key={key}>
+                              <h3>{plan.alternatives[key]!.name}</h3>
+                              <PreviewFrame
+                                readOnly
+                                model={{
+                                  ...model,
+                                  design: plan.alternatives[key]!.design,
+                                }}
+                                title={`Option ${key} preview`}
+                              />
+                            </section>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </>
                 )}
               </WorkbenchInspector>
               <section

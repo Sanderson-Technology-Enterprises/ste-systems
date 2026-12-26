@@ -6,6 +6,6 @@
 
 ## PreviewFrame
 
-Hosts the actual responsive viewport; screenshots and playback execute in its own realm.
+Hosts the responsive sample, with editor feedback directly after the live viewport.
 
 **Kind**: global constant

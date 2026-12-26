@@ -11,7 +11,7 @@ Keep scrolled preview controls below the measured editor header.
 Pointer gestures never write client configuration or invoke lifecycle animation.
 
 **Kind**: global function
-**Returns**: A keyboard-accessible split workbench with a mobile drawer fallback.
+**Returns**: A keyboard-accessible split workbench with a stacked mobile workspace.
 
 | Param | Description                                               |
 | ----- | --------------------------------------------------------- |

@@ -16,12 +16,12 @@ test("newsletter validates a subscription and opens its archive and issue", asyn
 }) => {
   const frame = await openTemplate(page, "newsletter");
   await frame
-    .getByRole("button", { name: "Try sample subscription", exact: true })
+    .getByRole("button", { name: "Join the newsletter", exact: true })
     .click();
   await expect(frame.getByRole("alert")).toContainText("valid email");
   await frame.getByLabel("Newsletter email").fill("reader@example.com");
   await frame
-    .getByRole("button", { name: "Try sample subscription", exact: true })
+    .getByRole("button", { name: "Join the newsletter", exact: true })
     .click();
   await expect(frame.getByRole("status")).toContainText(
     "No subscription was created",

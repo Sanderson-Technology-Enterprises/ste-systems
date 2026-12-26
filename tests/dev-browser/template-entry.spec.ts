@@ -100,7 +100,7 @@ test("chooser replaces editing and template changes and start over are undoable"
     "Client name",
   );
   await page
-    .getByRole("button", { name: "Review and save", exact: true })
+    .getByRole("button", { name: "Save and export", exact: true })
     .click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(
@@ -112,15 +112,15 @@ test("chooser replaces editing and template changes and start over are undoable"
   await page
     .getByRole("button", { name: "Start with Blog", exact: true })
     .click();
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Content", exact: true }).click();
   await expect(page.getByLabel("Business name", { exact: true })).toHaveValue(
     "",
   );
   await page
-    .getByRole("button", { name: "Review and save", exact: true })
+    .getByRole("button", { name: "Save and export", exact: true })
     .click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
-  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await page.getByRole("button", { name: "Content", exact: true }).click();
   await expect(page.getByLabel("Business name", { exact: true })).toHaveValue(
     "Client name",
   );

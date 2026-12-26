@@ -2,9 +2,13 @@
 
 ## Client design studio
 
-The design studio at `/lab/` is a static, account-free planning tool. Clients can try business, storefront, booking, and portal samples; choose a visual style, palette, page arrangement, icon treatment, and motion; save independent options A and B; and download a versioned `.ste-design.json` file. The project brief and notes stay in that file. A compressed visual link carries rendering choices only, within an 8 KiB URL limit. Local autosave and Undo support work in progress; the studio does not send sample transactions or approve a design.
+The design studio at `/lab/` is a static, account-free planning tool with six website starters and additional examples. Choose a visual style, palette, page arrangement, icon treatment, and motion. Save independent options A and B or download a versioned `.ste-design.json` file. The project brief and notes stay in that file. A compressed visual link carries rendering choices within an 8 KiB URL limit. Local autosave and Undo support work in progress. Sample transactions use local demonstration data.
 
-Open **Review and save** to print a design preference brief or browser PDF, download a representative PNG, and export technical JSON, theme CSS, or starter markup. Preview artwork comes from the installed `ui-style-kit-icons@2.0.0` package; `npm run assets:build` copies it to generated public assets for root and subpath hosting.
+Open **Guide** to jump to the headline field, page arrangement picker, or entrance playback. Committed edits outline and reveal their targets in the sample while focus stays in the editor. **Before** and **After** compare the last edit on the same sample page and device. Use **Undo** and **Redo** beside the sample to revisit recent visual edits.
+
+Use **View wide sample** in the width feedback or in **Page layout** to compare content measures at 2048 px. **Return to selected device** stays above the sample while the wide view is active. Open **Motion** to use the playback bar above the sample. On phones, **Play larger preview** fits the full Stagger sequence into view.
+
+Open **Save and export** to print a design preference brief or browser PDF, download a representative PNG, and export technical JSON, theme CSS, or starter markup. Preview artwork comes from the installed `ui-style-kit-icons@2.0.0` package. `npm run assets:build` copies it to generated public assets for root and subpath hosting.
 
 The complete studio runtime is pinned to:
 
