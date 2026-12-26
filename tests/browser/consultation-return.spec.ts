@@ -65,12 +65,17 @@ test("consultation return survives shared-direction restoration and reload", asy
     name: "Open settings",
     exact: true,
   });
-  /** A mobile project must wait for the hydrated settings drawer control. */
-  if (test.info().project.use.isMobile) await settings.click();
-  await page
-    .getByRole("button", { name: "Review and save", exact: true })
-    .last()
-    .click();
+  /** A mobile project must wait for the hydrated settings control. */
+  if (test.info().project.use.isMobile) {
+    await settings.click();
+    await page
+      .getByLabel("Settings section", { exact: true })
+      .selectOption("Save and export");
+  } else {
+    await page
+      .getByRole("button", { name: "Save and export", exact: true })
+      .click();
+  }
   await page
     .getByRole("button", { name: "Copy visual link", exact: true })
     .click();

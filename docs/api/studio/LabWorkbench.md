@@ -5,8 +5,17 @@
 ## Constants
 
 <dl>
+<dt><a href="#ARRANGEMENT_DETAILS">ARRANGEMENT_DETAILS</a></dt>
+<dd><p>Describes what the selected recipe does with actual sample regions.</p>
+</dd>
 <dt><a href="#STYLE_DETAILS">STYLE_DETAILS</a></dt>
 <dd><p>Gallery labels and representative native swatches for all published style presets.</p>
+</dd>
+<dt><a href="#GUIDE_STORAGE_KEY">GUIDE_STORAGE_KEY</a></dt>
+<dd><p>Keep the first-visit hint with local editor preferences.</p>
+</dd>
+<dt><a href="#VISUAL_HISTORY_LIMIT">VISUAL_HISTORY_LIMIT</a></dt>
+<dd><p>Keep the most recent committed edits available during this editor session.</p>
 </dd>
 </dl>
 
@@ -18,15 +27,36 @@
 </dd>
 <dt><a href="#LabWorkbench">LabWorkbench()</a></dt>
 <dd><p>Provides the guided client workflow while keeping durable choices in DesignPlan.
-Appearance owns icon family, treatment, and their scoped reset; Effects owns motion and elevation.</p>
+Preview instructions stay with the editor while the plan stores durable choices.</p>
 </dd>
 </dl>
 
+<a name="ARRANGEMENT_DETAILS"></a>
+
+## ARRANGEMENT\_DETAILS
+
+Describes what the selected recipe does with actual sample regions.
+
+**Kind**: global constant
 <a name="STYLE_DETAILS"></a>
 
 ## STYLE\_DETAILS
 
 Gallery labels and representative native swatches for all published style presets.
+
+**Kind**: global constant
+<a name="GUIDE_STORAGE_KEY"></a>
+
+## GUIDE\_STORAGE\_KEY
+
+Keep the first-visit hint with local editor preferences.
+
+**Kind**: global constant
+<a name="VISUAL_HISTORY_LIMIT"></a>
+
+## VISUAL\_HISTORY\_LIMIT
+
+Keep the most recent committed edits available during this editor session.
 
 **Kind**: global constant
 <a name="download"></a>
@@ -41,6 +71,161 @@ Downloads a frozen client artifact without requiring an account or server.
 ## LabWorkbench()
 
 Provides the guided client workflow while keeping durable choices in DesignPlan.
-Appearance owns icon family, treatment, and their scoped reset; Effects owns motion and elevation.
+Preview instructions stay with the editor while the plan stores durable choices.
 
 **Kind**: global function
+
+- [LabWorkbench()](#LabWorkbench)
+  - [~acknowledgeGuide()](#LabWorkbench..acknowledgeGuide)
+  - [~toggleGuide()](#LabWorkbench..toggleGuide)
+  - [~completeGuideStep()](#LabWorkbench..completeGuideStep)
+  - [~inspect()](#LabWorkbench..inspect)
+  - [~clearVisualHistory()](#LabWorkbench..clearVisualHistory)
+  - [~playExpandedStagger()](#LabWorkbench..playExpandedStagger)
+  - [~openExpandedPlayback()](#LabWorkbench..openExpandedPlayback)
+  - [~closeExpandedPlayback()](#LabWorkbench..closeExpandedPlayback)
+  - [~rememberEdit()](#LabWorkbench..rememberEdit)
+  - [~commitVisualEdit()](#LabWorkbench..commitVisualEdit)
+  - [~editDesign()](#LabWorkbench..editDesign)
+  - [~changeMotion()](#LabWorkbench..changeMotion)
+  - [~configuration()](#LabWorkbench..configuration)
+  - [~showEditSide()](#LabWorkbench..showEditSide)
+  - [~stepVisualHistory()](#LabWorkbench..stepVisualHistory)
+  - [~revertLastEdit()](#LabWorkbench..revertLastEdit)
+  - [~commitTextEdit()](#LabWorkbench..commitTextEdit)
+  - [~openWideSample()](#LabWorkbench..openWideSample)
+  - [~returnToSelectedDevice()](#LabWorkbench..returnToSelectedDevice)
+
+<a name="LabWorkbench..acknowledgeGuide"></a>
+
+### LabWorkbench~acknowledgeGuide()
+
+Persist only the dismissal of the onboarding prompt.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..toggleGuide"></a>
+
+### LabWorkbench~toggleGuide()
+
+Keep the guide available from the toolbar after its first-visit prompt.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..completeGuideStep"></a>
+
+### LabWorkbench~completeGuideStep()
+
+Dismiss a completed exercise while leaving focus on its editor control.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..inspect"></a>
+
+### LabWorkbench~inspect()
+
+Route a committed edit to its sample target while focus stays in the editor.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..clearVisualHistory"></a>
+
+### LabWorkbench~clearVisualHistory()
+
+Start fresh history when the editor restores or opens a different plan.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..playExpandedStagger"></a>
+
+### LabWorkbench~playExpandedStagger()
+
+Replay the existing collection at the expanded preview's temporary fit.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..openExpandedPlayback"></a>
+
+### LabWorkbench~openExpandedPlayback()
+
+Expand the live frame before starting Stagger and remember the last timing field.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..closeExpandedPlayback"></a>
+
+### LabWorkbench~closeExpandedPlayback()
+
+Restore the editor view and return to the control used before playback.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..rememberEdit"></a>
+
+### LabWorkbench~rememberEdit()
+
+Record a committed visual edit without adding comparison state to the plan.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..commitVisualEdit"></a>
+
+### LabWorkbench~commitVisualEdit()
+
+Use the provider's current plan to capture an exact before and after pair.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..editDesign"></a>
+
+### LabWorkbench~editDesign()
+
+Apply editable design settings while preserving the provider's portable plan semantics.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..changeMotion"></a>
+
+### LabWorkbench~changeMotion()
+
+Update the portable motion settings and reveal the appropriate sample region.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..configuration"></a>
+
+### LabWorkbench~configuration()
+
+Apply a shared-library configuration and identify its effect in the preview.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..showEditSide"></a>
+
+### LabWorkbench~showEditSide()
+
+Switch the view while the editor's controls and exports keep the working design.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..stepVisualHistory"></a>
+
+### LabWorkbench~stepVisualHistory()
+
+Move one edit through history and reveal the sample region it affects.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..revertLastEdit"></a>
+
+### LabWorkbench~revertLastEdit()
+
+Share the undo action with the comparison and return focus to the preview toolbar.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..commitTextEdit"></a>
+
+### LabWorkbench~commitTextEdit()
+
+Treat the whole text edit as one preview comparison, even when the sample updates as it is typed.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..openWideSample"></a>
+
+### LabWorkbench~openWideSample()
+
+Expand the sample from an editor action and focus the preview's return control.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)
+<a name="LabWorkbench..returnToSelectedDevice"></a>
+
+### LabWorkbench~returnToSelectedDevice()
+
+Restore the saved device viewport and resume focus on its selector.
+
+**Kind**: inner method of [<code>LabWorkbench</code>](#LabWorkbench)

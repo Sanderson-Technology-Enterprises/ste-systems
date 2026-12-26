@@ -1,5 +1,7 @@
 "use client";
 
+import { TemplateCollection } from "./TemplateCollection";
+
 import { useState } from "react";
 import {
   Badge,
@@ -42,7 +44,11 @@ const ISSUES = [
 ] as const;
 
 /** A publication landing page, subscription demonstration, archive, and readable issue. */
-export function NewsletterTemplate({ model, navigate }: ScenarioProps) {
+export function NewsletterTemplate({
+  model,
+  navigate,
+  paletteSample,
+}: ScenarioProps) {
   const [email, setEmail] = useState("");
   const [selected, setSelected] = useState(12);
   const outcome = useSampleOutcome();
@@ -75,6 +81,7 @@ export function NewsletterTemplate({ model, navigate }: ScenarioProps) {
     <ScenarioScaffold
       model={model}
       navigate={navigate}
+      paletteSample={paletteSample}
       brand="Field Notes"
       notice={outcome.notice}
       error={outcome.error}
@@ -88,7 +95,9 @@ export function NewsletterTemplate({ model, navigate }: ScenarioProps) {
         {model.preview.screen === "landing" ? (
           <>
             <Badge>A letter worth opening</Badge>
-            <h1>{model.copy.headline}</h1>
+            <div data-preview-target="headline">
+              <h1>{model.copy.headline}</h1>
+            </div>
             <p>
               A considered collection of ideas, useful observations, and good
               questions. A new letter every other Friday.
@@ -119,46 +128,54 @@ export function NewsletterTemplate({ model, navigate }: ScenarioProps) {
                   required
                 />
                 <Button
+                  data-preview-target="action"
                   type="submit"
                   surfaceLevel={scenarioLevel(model, 3)}
                   surfaceFeedback={outcome.feedback}
                 >
-                  <ScenarioIcon model={model} name="mail" /> Try sample
-                  subscription
+                  <ScenarioIcon model={model} name="mail" />{" "}
+                  {model.copy.action || "Join the newsletter"}
                 </Button>
                 <small>Local signup demonstration · sample publication</small>
               </Layout.Stack>
             </Form>
-            <p>Main action preference: {model.copy.action}</p>
           </>
         ) : model.preview.screen === "archive" ? (
           <>
             <Badge>The archive</Badge>
             <h1>Good letters stay useful.</h1>
             <p>Explore the publication&apos;s previous issues.</p>
-            {ISSUES.map((item) => (
-              <article key={item.number} data-motion-item>
-                <Card
-                  interactive
-                  surfaceLevel={scenarioLevel(model, 1)}
-                  spacing="comfortable"
-                >
-                  <Layout.Stack gap={3}>
-                    <Badge>
-                      Issue {item.number} · {item.date} · {item.topic}
-                    </Badge>
-                    <h2>{item.title}</h2>
-                    <p>{item.description}</p>
-                    <Button
-                      variant="secondary"
-                      onClick={() => openIssue(item.number)}
-                    >
-                      Read issue {item.number}
-                    </Button>
-                  </Layout.Stack>
-                </Card>
-              </article>
-            ))}
+            <TemplateCollection
+              label="Issue archive"
+              configuration={model.design.primitive}
+            >
+              {ISSUES.map((item, index) => (
+                <article key={item.number}>
+                  <Card
+                    interactive
+                    surfaceLevel={scenarioLevel(
+                      model,
+                      ((index % 3) + 1) as 1 | 2 | 3,
+                    )}
+                    spacing="comfortable"
+                  >
+                    <Layout.Stack gap={3}>
+                      <Badge>
+                        Issue {item.number} · {item.date} · {item.topic}
+                      </Badge>
+                      <h2>{item.title}</h2>
+                      <p>{item.description}</p>
+                      <Button
+                        variant="secondary"
+                        onClick={() => openIssue(item.number)}
+                      >
+                        Read issue {item.number}
+                      </Button>
+                    </Layout.Stack>
+                  </Card>
+                </article>
+              ))}
+            </TemplateCollection>
           </>
         ) : (
           <article className="studio-reading">

@@ -12,19 +12,20 @@ import {
   type IconName,
 } from "@sanderson-technology-enterprises/ste-usk-react";
 import { SCENARIOS } from "../../data/studio-scenarios";
-import type { PreviewRenderModel } from "../../lib/preview-protocol";
-import { recipeAreas } from "../../lib/playground-options";
 import { MotionShowcase } from "../labs/MotionShowcase";
 import { LayoutExplorer } from "../labs/LayoutExplorer";
+import { TemplateCollection } from "./scenarios/TemplateCollection";
+import {
+  ScenarioScaffold,
+  type ScenarioProps,
+} from "./scenarios/ScenarioScaffold";
 
 /** Retains booking, portal, and technical specimens behind the additional-examples entry. */
 export function LegacyScenarioRenderer({
   model,
   navigate,
-}: {
-  model: PreviewRenderModel;
-  navigate: (screen: string) => void;
-}) {
+  paletteSample,
+}: ScenarioProps) {
   const { design, copy, preview } = model;
   const [notice, setNotice] = useState("");
 
@@ -51,7 +52,7 @@ export function LegacyScenarioRenderer({
   const depth = (level: 1 | 2 | 3) =>
     design.level === "mixed" ? level : design.level;
   const card = (children: ReactNode, level: 1 | 2 | 3 = 2, key?: string) => (
-    <div data-motion-item key={key}>
+    <div key={key}>
       <Card interactive surfaceLevel={depth(level)} spacing="comfortable">
         <Layout.Stack gap={3}>{children}</Layout.Stack>
       </Card>
@@ -61,8 +62,13 @@ export function LegacyScenarioRenderer({
     label: string,
     action: () => void,
     name: IconName = "arrow-right",
+    primary = false,
   ) => (
-    <Button onClick={action} surfaceLevel={depth(2)}>
+    <Button
+      onClick={action}
+      surfaceLevel={depth(2)}
+      data-preview-target={primary ? "action" : undefined}
+    >
       {glyph(name)} {label}
     </Button>
   );
@@ -178,12 +184,18 @@ export function LegacyScenarioRenderer({
       ) : (
         <Layout.Stack gap={4}>
           <Badge>Time for your next step</Badge>
-          <h1>Start with a useful conversation.</h1>
+          <div data-preview-target="headline">
+            <h1>{copy.headline || "Start with a useful conversation."}</h1>
+          </div>
           <p>
             Choose the support that fits your project. Booking features are
             agreed separately with STE.
           </p>
-          <Layout.Grid minColumnWidth="13rem" gap={4}>
+          <TemplateCollection
+            label="Service appointments"
+            configuration={design.primitive}
+            minColumnWidth="13rem"
+          >
             {["Design consultation", "Project planning", "Website review"].map(
               (title, i) =>
                 card(
@@ -197,7 +209,7 @@ export function LegacyScenarioRenderer({
                   title,
                 ),
             )}
-          </Layout.Grid>
+          </TemplateCollection>
         </Layout.Stack>
       );
   } else if (preview.scenario === "portal") {
@@ -244,14 +256,20 @@ export function LegacyScenarioRenderer({
       ) : (
         <Layout.Stack gap={4}>
           <Badge>Client workspace</Badge>
-          <h1>A clear view of your project.</h1>
+          <div data-preview-target="headline">
+            <h1>{copy.headline || "A clear view of your project."}</h1>
+          </div>
           <Form.Input
             className="interactive-surface"
             label="Search records"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Layout.Grid minColumnWidth="13rem" gap={4}>
+          <TemplateCollection
+            label="Client records"
+            configuration={design.primitive}
+            minColumnWidth="13rem"
+          >
             {records
               .filter((r) =>
                 r.name.toLowerCase().includes(search.toLowerCase()),
@@ -268,85 +286,85 @@ export function LegacyScenarioRenderer({
                   r.name,
                 ),
               )}
-          </Layout.Grid>
+          </TemplateCollection>
           {!records.some((r) =>
             r.name.toLowerCase().includes(search.toLowerCase()),
           ) && <p>No matching records. Try another search.</p>}
         </Layout.Stack>
       );
-  } else if (preview.scenario === "components") {
-    return (
-      <MotionShowcase
-        recipe={design.configuration.recipe ?? "card-grid"}
-        levelOverride={design.level === "mixed" ? undefined : design.level}
-        embedded={false}
-      />
-    );
-  } else
-    return (
-      <LayoutExplorer value={design.primitive} showControls={false} expanded />
-    );
-
-  const recipe = design.configuration.recipe ?? "split-hero";
-  const areas = recipeAreas(recipe);
-  return (
-    <Layout.Stack gap={5}>
-      <Layout.Header>
-        <Layout.Cluster gap={3} className="ly-justify-between">
-          <strong>
-            {glyph("building")} {copy.name || "Your business"}
-          </strong>
-          <Layout.Cluster gap={2}>
-            <Button
-              variant="ghost"
-              onClick={() =>
-                navigate(
-                  SCENARIOS.find((item) => item.id === preview.scenario)!
-                    .screens[0],
-                )
+  } else {
+    const components = preview.scenario === "components";
+    content = (
+      <Layout.Stack gap={4}>
+        <div data-preview-target="headline">
+          <h1>{copy.headline}</h1>
+        </div>
+        <TemplateCollection
+          label={components ? "Interface examples" : "Layout examples"}
+          configuration={design.primitive}
+        >
+          {["Appearance", "Structure", "Interaction"].map((name, index) =>
+            card(
+              <>
+                <h2>{name}</h2>
+                <p>
+                  {components
+                    ? "Explore this part of an interactive component."
+                    : "See this part of a structured section."}
+                </p>
+              </>,
+              (index + 1) as 1 | 2 | 3,
+              name,
+            ),
+          )}
+        </TemplateCollection>
+        <section id="advanced-sample">
+          {components ? (
+            <MotionShowcase
+              recipe={design.configuration.recipe ?? "card-grid"}
+              levelOverride={
+                design.level === "mixed" ? undefined : design.level
               }
-            >
-              {glyph("home")} Home
-            </Button>
-            {button(copy.action || "Get in touch", () =>
-              navigate(preview.scenario === "booking" ? "request" : "detail"),
-            )}
-          </Layout.Cluster>
-        </Layout.Cluster>
-      </Layout.Header>
-      <Badge>Interactive sample · local data only</Badge>
-      <Layout.Recipe recipe={recipe} gap={5}>
-        {areas.main ? (
-          <Layout.Area area={areas.main}>
-            <main tabIndex={-1} className="studio-scenario-main">
-              {content}
-            </main>
-          </Layout.Area>
-        ) : (
-          <Layout.Item>
-            <main tabIndex={-1}>{content}</main>
-          </Layout.Item>
-        )}
-        {areas.aside ? (
-          <Layout.Area area={areas.aside}>
-            <aside>{aside}</aside>
-          </Layout.Area>
-        ) : (
-          <Layout.Item>
-            <aside>{aside}</aside>
-          </Layout.Item>
-        )}
-      </Layout.Recipe>
+              embedded={false}
+            />
+          ) : (
+            <LayoutExplorer
+              value={design.primitive}
+              showControls={false}
+              expanded
+            />
+          )}
+        </section>
+      </Layout.Stack>
+    );
+  }
 
-      <p role="status" aria-live="polite">
-        {notice || "Sample actions stay inside this preview."}
-      </p>
-      <Layout.Footer>
-        <Layout.Cluster gap={3} className="ly-justify-between">
-          <span>© {copy.name || "Your business"} · Sample website</span>
-          <span>{glyph("mail")} hello@example.com</span>
-        </Layout.Cluster>
-      </Layout.Footer>
+  const home = SCENARIOS.find((item) => item.id === preview.scenario)!
+    .screens[0];
+  const sampleAction = button(
+    copy.action || "Explore the sample",
+    () => {
+      if (preview.scenario === "booking") navigate("request");
+      else if (preview.scenario === "portal") navigate("detail");
+      else
+        document
+          .getElementById("advanced-sample")
+          ?.scrollIntoView({ block: "start" });
+    },
+    "arrow-right",
+    true,
+  );
+  return (
+    <ScenarioScaffold
+      model={model}
+      navigate={navigate}
+      paletteSample={paletteSample}
+      navigation={[{ screen: home, label: "Home" }]}
+      navigationAction={sampleAction}
+      aside={aside}
+      notice={notice}
+    >
+      {content}
       <Modal
         open={confirmation}
         onOpenChange={setConfirmation}
@@ -357,6 +375,6 @@ export function LegacyScenarioRenderer({
           Close sample confirmation
         </Button>
       </Modal>
-    </Layout.Stack>
+    </ScenarioScaffold>
   );
 }

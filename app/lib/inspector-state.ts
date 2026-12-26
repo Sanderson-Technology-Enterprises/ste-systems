@@ -1,11 +1,12 @@
 /** Inspector groups share one preview instead of owning independent configurations. */
 export const INSPECTOR_GROUPS = [
-  "Preview",
+  "Content",
   "Style and colors",
   "Page layout",
-  "Effects",
+  "Interactions",
+  "Motion",
   "Compare",
-  "Review and save",
+  "Save and export",
 ] as const;
 export type InspectorGroup = (typeof INSPECTOR_GROUPS)[number];
 
@@ -20,13 +21,13 @@ export const INSPECTOR_STORAGE_KEY = "ste-systems:inspector:v1";
 export const DEFAULT_INSPECTOR: Readonly<InspectorPreferences> = {
   width: 320,
   open: true,
-  group: "Preview",
+  group: "Content",
 };
 
 /**
  * Reserve the divider and a usable preview beside the inspector.
  * @param availableWidth Actual workbench content width in CSS pixels.
- * @returns Maximum expanded inspector width; narrow screens use a drawer instead.
+ * @returns Maximum expanded inspector width. Narrow screens stack the inspector below the preview.
  */
 export function inspectorMaximum(availableWidth: number): number {
   return Math.max(240, availableWidth - 8 - 360);
@@ -67,9 +68,11 @@ export function parseInspectorPreferences(
       const legacyGroups: Record<string, InspectorGroup> = {
         Appearance: "Style and colors",
         Layout: "Page layout",
-        Interaction: "Effects",
-        Motion: "Effects",
-        Export: "Review and save",
+        Interaction: "Interactions",
+        Effects: "Motion",
+        Preview: "Content",
+        "Review and save": "Save and export",
+        Export: "Save and export",
       };
       value.group = legacyGroups[value.group] ?? value.group;
     }
